@@ -265,6 +265,14 @@
         </div>
 
         <!-- 3 Action Buttons -->
+        <div class="flex items-center gap-2.5">
+          <a href="audit-logs.html?tender=GJ/2026/105"
+            class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors shadow-xs"
+            title="Inspect complete audit trail with Old vs New values for this tender">
+            <i data-lucide="shield-alert" class="w-3.5 h-3.5 text-blue-600"></i>
+            <span>Audit Trail</span>
+          </a>
+        </div>
         <div id="review-actions-container" class="flex items-center gap-2.5">
           <button onclick="requestCorrection()"
             class="btn-requires-operator px-3.5 py-2 bg-white border border-blue-300 text-blue-700 hover:bg-blue-50 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors shadow-xs">
@@ -440,6 +448,21 @@
       if (typeof addAuditLog === 'function') {
         addAuditLog('Amendment Approved', 'GJ/2026/105 Corrigendum 02 verified and committed to master records');
       }
+      if (typeof addAmendmentAuditEntry === 'function') {
+        addAmendmentAuditEntry({
+          tenderId: 'GJ/2026/105',
+          tenderTitle: 'Road Construction Works - State Highway Package 4',
+          department: 'PWD',
+          corrigendumNo: 'Corrigendum 02',
+          action: 'APPROVED',
+          actionLabel: 'Corrigendum 02 Approved by ' + user.name,
+          changes: [
+            { field: 'EMD Amount', oldValue: '₹ 10,00,000', newValue: '₹ 7,50,000', changeType: 'REDUCED' },
+            { field: 'Submission Deadline', oldValue: '20 Nov 2026, 17:00 IST', newValue: '30 Nov 2026, 17:00 IST', changeType: 'EXTENDED' }
+          ],
+          remarks: 'Corrigendum 02 verified compliant with MSME guidelines and committed to master records by ' + user.name + ' (' + user.role + ')'
+        });
+      }
       showToast('Amendment approved: Verified & committed to master records!', 'success');
       loadReviewState();
       if (typeof updateAllBadgesAndCounters === "function") updateAllBadgesAndCounters();
@@ -454,6 +477,21 @@
       localStorage.setItem('review_status_GJ-2026-105', 'REJECTED');
       if (typeof addAuditLog === 'function') {
         addAuditLog('Amendment Rejected', 'GJ/2026/105 Corrigendum 02 rejected due to document inconsistency');
+      }
+      if (typeof addAmendmentAuditEntry === 'function') {
+        addAmendmentAuditEntry({
+          tenderId: 'GJ/2026/105',
+          tenderTitle: 'Road Construction Works - State Highway Package 4',
+          department: 'PWD',
+          corrigendumNo: 'Corrigendum 02',
+          action: 'REJECTED',
+          actionLabel: 'Corrigendum 02 Rejected by ' + user.name,
+          changes: [
+            { field: 'EMD Amount', oldValue: '₹ 10,00,000', newValue: '₹ 7,50,000', changeType: 'REDUCED' }
+          ],
+          remarks: 'Amendment rejected due to specification discrepancy in technical document clause 4.2.',
+          rejectionReason: 'Specification discrepancy in technical document clause 4.2.'
+        });
       }
       showToast('Amendment rejected: Marked as invalid revision.', 'error');
       loadReviewState();

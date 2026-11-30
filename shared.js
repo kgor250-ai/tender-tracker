@@ -336,6 +336,308 @@ function addAuditLog(action, details, status = "SUCCESS") {
   localStorage.setItem('appAuditLogs', JSON.stringify(logs.slice(0, 100)));
 }
 
+// ==========================================
+// TENDER AMENDMENT AUDIT TRAIL DATA STORE
+// Tracks complete lifecycle: Created, Edited (Old vs New values), Approved, Published, Rejected, Withdrawn
+// ==========================================
+
+const DEFAULT_AMENDMENT_AUDIT_TRAIL = [
+  {
+    id: "AMD-AUD-2026-001",
+    tenderId: "GJ/2026/105",
+    tenderTitle: "Road Construction Works - State Highway Package 4",
+    department: "PWD",
+    corrigendumNo: "Corrigendum 02",
+    action: "PUBLISHED",
+    actionLabel: "Corrigendum Published to Portal",
+    actor: {
+      name: "Admin Officer",
+      role: "System Admin",
+      department: "Roads & Buildings / PWD",
+      userId: "USR-ADM-01",
+      ip: "10.24.112.10"
+    },
+    timestamp: "28 Nov 2026, 09:30:00 IST",
+    isoDate: "2026-11-28T09:30:00",
+    version: "v1.1",
+    status: "PUBLISHED",
+    lifecycleStage: "Publication",
+    changes: [
+      {
+        field: "EMD Amount",
+        oldValue: "₹ 10,00,000",
+        newValue: "₹ 7,50,000",
+        changeType: "REDUCED"
+      },
+      {
+        field: "Submission Deadline",
+        oldValue: "20 Nov 2026, 17:00 IST",
+        newValue: "30 Nov 2026, 17:00 IST",
+        changeType: "EXTENDED"
+      }
+    ],
+    remarks: "Revised tender version 1.1 officially published on Gujarat e-Procurement Portal."
+  },
+  {
+    id: "AMD-AUD-2026-002",
+    tenderId: "GJ/2026/105",
+    tenderTitle: "Road Construction Works - State Highway Package 4",
+    department: "PWD",
+    corrigendumNo: "Corrigendum 02",
+    action: "APPROVED",
+    actionLabel: "Amendment Approved by Reviewing Officer",
+    actor: {
+      name: "Rajesh Verma",
+      role: "Reviewing Officer",
+      department: "Superintending Engineer Office PWD",
+      userId: "USR-OFF-08",
+      ip: "10.24.112.24"
+    },
+    timestamp: "27 Nov 2026, 14:20:00 IST",
+    isoDate: "2026-11-27T14:20:00",
+    version: "v1.1 Draft",
+    status: "APPROVED",
+    lifecycleStage: "Approval",
+    changes: [
+      {
+        field: "EMD Amount",
+        oldValue: "₹ 10,00,000",
+        newValue: "₹ 7,50,000",
+        changeType: "REDUCED"
+      },
+      {
+        field: "Submission Deadline",
+        oldValue: "20 Nov 2026, 17:00 IST",
+        newValue: "30 Nov 2026, 17:00 IST",
+        changeType: "EXTENDED"
+      }
+    ],
+    remarks: "Verified compliance with Finance Dept circular #FD/2026/89 on MSME contractor support. EMD reduction and 10-day extension approved."
+  },
+  {
+    id: "AMD-AUD-2026-003",
+    tenderId: "GJ/2026/105",
+    tenderTitle: "Road Construction Works - State Highway Package 4",
+    department: "PWD",
+    corrigendumNo: "Corrigendum 02",
+    action: "EDITED",
+    actionLabel: "EMD Amount & Deadline Modified by Operator",
+    actor: {
+      name: "Kavita Patel",
+      role: "Tender Operator",
+      department: "PWD Tendering Cell",
+      userId: "USR-OP-14",
+      ip: "10.24.112.45"
+    },
+    timestamp: "26 Nov 2026, 11:42:15 IST",
+    isoDate: "2026-11-26T11:42:15",
+    version: "v1.0 -> v1.1 Draft",
+    status: "PENDING_APPROVAL",
+    lifecycleStage: "Modification",
+    changes: [
+      {
+        field: "EMD Amount",
+        oldValue: "₹ 10,00,000",
+        newValue: "₹ 7,50,000",
+        changeType: "REDUCED"
+      },
+      {
+        field: "Submission Deadline",
+        oldValue: "20 Nov 2026, 17:00 IST",
+        newValue: "30 Nov 2026, 17:00 IST",
+        changeType: "EXTENDED"
+      }
+    ],
+    remarks: "Operator updated EMD amount from ₹10 Lakhs to ₹7.5 Lakhs per pre-bid query #Q-04. Forwarded to Officer for sign-off."
+  },
+  {
+    id: "AMD-AUD-2026-004",
+    tenderId: "GJ/2026/105",
+    tenderTitle: "Road Construction Works - State Highway Package 4",
+    department: "PWD",
+    corrigendumNo: "Corrigendum 02",
+    action: "CREATED",
+    actionLabel: "Draft Corrigendum Initiated",
+    actor: {
+      name: "Kavita Patel",
+      role: "Tender Operator",
+      department: "PWD Tendering Cell",
+      userId: "USR-OP-14",
+      ip: "10.24.112.45"
+    },
+    timestamp: "26 Nov 2026, 10:15:20 IST",
+    isoDate: "2026-11-26T10:15:20",
+    version: "v1.0",
+    status: "DRAFT",
+    lifecycleStage: "Initiation",
+    changes: [
+      {
+        field: "Corrigendum Notice Draft",
+        oldValue: "None (Original Tender v1.0)",
+        newValue: "Corrigendum Notice 02 Form Draft",
+        changeType: "ADDED"
+      }
+    ],
+    remarks: "Initiated corrigendum request based on pre-bid meeting representations from prospective bidders."
+  },
+  {
+    id: "AMD-AUD-2026-005",
+    tenderId: "GJ/2026/104",
+    tenderTitle: "Supply of Advanced ICU Ventilators & Telemetry Systems",
+    department: "Health Dept.",
+    corrigendumNo: "Corrigendum 03 (Proposed)",
+    action: "REJECTED",
+    actionLabel: "Amendment Request Rejected",
+    actor: {
+      name: "Dr. Anita Desai",
+      role: "Reviewing Officer",
+      department: "Health Commission / Medical Services",
+      userId: "USR-OFF-03",
+      ip: "10.36.88.19"
+    },
+    timestamp: "25 Nov 2026, 16:45:10 IST",
+    isoDate: "2026-11-25T16:45:10",
+    version: "v1.0",
+    status: "REJECTED",
+    lifecycleStage: "Review",
+    changes: [
+      {
+        field: "Technical Certification Criteria",
+        oldValue: "Dual US-FDA & European CE mandatory",
+        newValue: "European CE only (Relax US-FDA)",
+        changeType: "REDUCED"
+      }
+    ],
+    remarks: "Rejected: Critical ICU equipment cannot compromise on dual US-FDA/CE safety standards as per Health Commission clinical safety guidelines.",
+    rejectionReason: "Violation of mandatory Medical Equipment Safety Protocol 2025."
+  },
+  {
+    id: "AMD-AUD-2026-006",
+    tenderId: "GJ/2026/103",
+    tenderTitle: "IT Infrastructure Upgrade & Data Center Cloud Setup",
+    department: "IT Dept.",
+    corrigendumNo: "Corrigendum 01 (Draft)",
+    action: "WITHDRAWN",
+    actionLabel: "Amendment Request Withdrawn",
+    actor: {
+      name: "Vikram Shah",
+      role: "Tender Operator",
+      department: "NIC / IT Directorate",
+      userId: "USR-OP-09",
+      ip: "10.45.201.33"
+    },
+    timestamp: "24 Nov 2026, 11:10:05 IST",
+    isoDate: "2026-11-24T11:10:05",
+    version: "v1.0",
+    status: "WITHDRAWN",
+    lifecycleStage: "Withdrawal",
+    changes: [
+      {
+        field: "Server Architecture",
+        oldValue: "On-Premise 4x Hyperconverged Nodes",
+        newValue: "Hybrid Private Cloud Array",
+        changeType: "MODIFIED"
+      }
+    ],
+    remarks: "Withdrawn by department: Centralized State Data Center circular #SDC/2026/12 mandates cloud migration, making local hardware amendment obsolete.",
+    withdrawnReason: "Departmental policy change superseded the procurement scope."
+  },
+  {
+    id: "AMD-AUD-2026-007",
+    tenderId: "GJ/2026/102",
+    tenderTitle: "Turnkey Rooftop Solar PV System (250 kWp)",
+    department: "Energy Dept",
+    corrigendumNo: "Corrigendum 01",
+    action: "PUBLISHED",
+    actionLabel: "Corrigendum Published to Portal",
+    actor: {
+      name: "Admin Officer",
+      role: "System Admin",
+      department: "Energy & Petrochemicals Dept",
+      userId: "USR-ADM-01",
+      ip: "10.24.112.10"
+    },
+    timestamp: "23 Nov 2026, 15:30:00 IST",
+    isoDate: "2026-11-23T15:30:00",
+    version: "v1.1",
+    status: "PUBLISHED",
+    lifecycleStage: "Publication",
+    changes: [
+      {
+        field: "Grid Interconnection Voltage",
+        oldValue: "66 kV Substation Interconnection",
+        newValue: "11 kV Feeder Line Interconnection",
+        changeType: "MODIFIED"
+      },
+      {
+        field: "Completion Timeline",
+        oldValue: "90 Days from Work Order",
+        newValue: "120 Days from Work Order",
+        changeType: "EXTENDED"
+      }
+    ],
+    remarks: "Technical site feasibility amendment approved and published following GEDA technical site survey."
+  }
+];
+
+function getAmendmentAuditTrail() {
+  const stored = localStorage.getItem('appAmendmentAuditTrail');
+  if (stored) {
+    try {
+      const parsed = JSON.parse(stored);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    } catch (e) {}
+  }
+  return DEFAULT_AMENDMENT_AUDIT_TRAIL;
+}
+
+function saveAmendmentAuditTrail(items) {
+  localStorage.setItem('appAmendmentAuditTrail', JSON.stringify(items));
+}
+
+function addAmendmentAuditEntry(entry) {
+  const trail = getAmendmentAuditTrail();
+  const user = getActiveUser();
+  const now = new Date();
+  const timeStr = now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) + ', ' + now.toTimeString().split(' ')[0] + ' IST';
+  
+  const newEntry = {
+    id: 'AMD-AUD-' + now.getFullYear() + '-' + String(Math.floor(100 + Math.random() * 900)),
+    tenderId: entry.tenderId || 'GJ/2026/105',
+    tenderTitle: entry.tenderTitle || 'Road Construction Works - State Highway Package 4',
+    department: entry.department || 'PWD',
+    corrigendumNo: entry.corrigendumNo || 'Corrigendum 02',
+    action: entry.action || 'EDITED',
+    actionLabel: entry.actionLabel || (entry.action + ' Event Recorded'),
+    actor: entry.actor || {
+      name: user.name,
+      role: user.role === 'ADMIN' ? 'System Admin' : (user.role === 'OPERATOR' ? 'Tender Operator' : 'Reviewing Officer'),
+      department: user.dept || 'Procurement Cell',
+      userId: user.id || 'USR-ACT-' + user.initial,
+      ip: '127.0.0.1'
+    },
+    timestamp: timeStr,
+    isoDate: now.toISOString(),
+    version: entry.version || 'v1.1 Draft',
+    status: entry.status || (entry.action === 'APPROVED' ? 'APPROVED' : (entry.action === 'REJECTED' ? 'REJECTED' : (entry.action === 'WITHDRAWN' ? 'WITHDRAWN' : (entry.action === 'PUBLISHED' ? 'PUBLISHED' : 'PENDING_APPROVAL')))),
+    lifecycleStage: entry.lifecycleStage || (entry.action === 'CREATED' ? 'Initiation' : (entry.action === 'EDITED' ? 'Modification' : (entry.action === 'APPROVED' ? 'Approval' : (entry.action === 'PUBLISHED' ? 'Publication' : 'Review')))),
+    changes: entry.changes || [],
+    remarks: entry.remarks || 'Amendment audit record committed.',
+    rejectionReason: entry.rejectionReason || null,
+    withdrawnReason: entry.withdrawnReason || null
+  };
+
+  trail.unshift(newEntry);
+  saveAmendmentAuditTrail(trail);
+  
+  // Also register in general audit logs for unified compliance
+  if (typeof addAuditLog === 'function') {
+    addAuditLog('Amendment ' + newEntry.action, newEntry.tenderId + ' ' + newEntry.corrigendumNo + ': ' + (newEntry.actionLabel || newEntry.remarks));
+  }
+
+  return newEntry;
+}
+
 function initSharedNav(activePage) {
   // Update user badge in top bar
   const user = getActiveUser();

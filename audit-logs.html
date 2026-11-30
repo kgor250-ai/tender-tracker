@@ -8,7 +8,7 @@
   </script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Audit Logs - Tender Corrigendum Tracker</title>
+  <title>Tender Amendment Audit Trail - Tender Corrigendum Tracker</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,9 +17,6 @@
   <style>
     body { font-family: 'Plus Jakarta Sans', sans-serif; }
     .bg-sidebar { background-color: #0b192c; }
-      /* Fixed sidebar - prevents sidebar from scrolling with page */
-          /* Fixed sidebar - prevents sidebar from scrolling with page */
-          /* Fixed sidebar - prevents sidebar from scrolling with page */
     aside.fixed-sidebar {
       position: fixed;
       top: 0;
@@ -35,6 +32,21 @@
       min-width: 0;
       min-height: 100vh;
       overflow-y: auto;
+    }
+    .modal {
+      display: none;
+    }
+    .modal.open {
+      display: flex;
+    }
+    .timeline-line::before {
+      content: '';
+      position: absolute;
+      top: 24px;
+      bottom: 24px;
+      left: 19px;
+      width: 2px;
+      background: #e2e8f0;
     }
   </style>
 </head>
@@ -72,6 +84,14 @@
             <span>Version History</span>
           </div>
         </a>
+
+        <!-- Document Change Comparison -->
+        <a href="document-comparison.html" data-page="doc-comparison"
+          class="sidebar-link flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800 transition-all">
+          <i data-lucide="file-diff" class="w-4 h-4"></i>
+          <span>Document Comparison</span>
+        </a>
+
         <!-- Cancellation & Re-Tender -->
         <a href="cancellations.html" data-page="cancellations"
           class="sidebar-link flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800 transition-all">
@@ -150,7 +170,7 @@
         <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
         <span class="font-medium">System Online</span>
       </div>
-      <span class="font-mono text-slate-500">v1.0.0</span>
+      <span class="font-mono text-slate-500">v1.2.0</span>
     </div>
   </aside>
 
@@ -164,7 +184,8 @@
           <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
             <i data-lucide="search" class="w-4 h-4"></i>
           </span>
-          <input type="text" placeholder="Search audit trail, actor, tender ID..." class="w-full pl-10 pr-4 py-2 bg-slate-50 rounded-xl border border-slate-200 focus:bg-white focus:ring-2 focus:ring-blue-500 text-xs font-semibold text-slate-800 outline-none transition-all">
+          <input type="text" id="global-search" placeholder="Search audit trail, actor, tender ID, corrigendum..."
+            class="w-full pl-10 pr-4 py-2 bg-slate-50 rounded-xl border border-slate-200 focus:bg-white focus:ring-2 focus:ring-blue-500 text-xs font-semibold text-slate-800 outline-none transition-all">
         </div>
       </div>
 
@@ -238,47 +259,984 @@
       <!-- PAGE HEADER -->
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Audit Logs & Compliance Trail</h1>
-          <p class="text-xs text-slate-500 mt-0.5">Immutable ledger of all user logins, role changes, tender registrations, and corrigendum reviews</p>
+          <div class="flex items-center gap-2.5">
+            <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Tender Amendment Audit Trail</h1>
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-100 text-blue-800 border border-blue-200">
+              Module 8: Compliance &amp; Accountability
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+            Immutable sign-off trail tracking who created, edited, approved, rejected, withdrew, or published corrigendum amendments with old &amp; new values.
+          </p>
         </div>
 
-        <button onclick="showToast('Exporting verified cryptographic audit logs (CSV)...', 'info');" class="px-4 py-2 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-2">
-          <i data-lucide="download" class="w-4 h-4 text-blue-600"></i>
-          <span>Export Audit Trail</span>
+        <div class="flex items-center gap-2.5">
+          <button onclick="openRecordAuditModal()"
+            class="btn-requires-operator px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-blue-500/20 flex items-center gap-1.5">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span>Log Amendment Action</span>
+          </button>
+
+          <button onclick="exportCurrentAuditCSV()"
+            class="px-4 py-2 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-2">
+            <i data-lucide="download" class="w-4 h-4 text-blue-600"></i>
+            <span>Export CSV</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- HIGHLIGHT CASE / EXAMPLE CALLOUT BANNER -->
+      <div class="p-4 bg-gradient-to-r from-blue-50/80 via-indigo-50/50 to-slate-50 rounded-2xl border border-blue-200/80 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4 text-xs">
+        <div class="flex items-start gap-3">
+          <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm mt-0.5">
+            <i data-lucide="git-commit" class="w-5 h-5"></i>
+          </div>
+          <div class="space-y-1">
+            <div class="flex items-center gap-2">
+              <span class="font-extrabold text-slate-900">Live Case Example: EMD Amount &amp; Deadline Amendment</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Verified Chain</span>
+            </div>
+            <p class="text-slate-600 leading-relaxed text-[11px]">
+              Tender <strong>GJ/2026/105</strong>: Operator <span class="font-bold text-slate-800">Kavita Patel</span> changed EMD from <del class="text-rose-600 font-mono">₹10,00,000</del> to <ins class="text-emerald-700 font-bold font-mono no-underline">₹7,50,000</ins> &rarr; Reviewing Officer <span class="font-bold text-slate-800">Rajesh Verma</span> approved &rarr; Published as Corrigendum 02 (v1.1).
+            </p>
+          </div>
+        </div>
+        <button onclick="filterByTender('GJ/2026/105')"
+          class="shrink-0 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold transition-all flex items-center gap-1.5 text-xs">
+          <span>Filter Case GJ/2026/105</span>
+          <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
         </button>
       </div>
 
-      <!-- AUDIT LOGS TABLE -->
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-        <div class="p-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700">Chronological Event Trail</h2>
-          <span class="text-xs text-slate-500 font-bold">256 Events Logged</span>
+      <!-- METRIC KPI CARDS -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+          <div class="flex items-center justify-between text-slate-500 mb-2">
+            <span class="text-xs font-bold uppercase tracking-wider">Total Audit Events</span>
+            <div class="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+              <i data-lucide="list-checks" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="text-2xl font-black text-slate-900" id="stat-total-events">7</div>
+          <span class="text-[10px] text-slate-400 font-semibold mt-1 block">Full lifecycle actions logged</span>
         </div>
 
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs border-collapse">
-            <thead>
-              <tr class="border-b border-slate-200 text-slate-500 text-[11px] font-bold uppercase">
-                <th class="py-3 px-4">Timestamp</th>
-                <th class="py-3 px-4">Actor</th>
-                <th class="py-3 px-4">Action Event</th>
-                <th class="py-3 px-4">Target Entity</th>
-                <th class="py-3 px-4">IP Address</th>
-                <th class="py-3 px-4 text-right">Status</th>
-              </tr>
-            </thead>
-            <tbody id="audit-table-body" class="divide-y divide-slate-100 font-medium text-slate-700 font-mono"></tbody>
-          </table>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+          <div class="flex items-center justify-between text-slate-500 mb-2">
+            <span class="text-xs font-bold uppercase tracking-wider">Value Modifications</span>
+            <div class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+              <i data-lucide="file-diff" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="text-2xl font-black text-amber-600" id="stat-value-changes">10</div>
+          <span class="text-[10px] text-slate-400 font-semibold mt-1 block">Old vs New values preserved</span>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+          <div class="flex items-center justify-between text-slate-500 mb-2">
+            <span class="text-xs font-bold uppercase tracking-wider">Approved &amp; Published</span>
+            <div class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <i data-lucide="check-check" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="text-2xl font-black text-emerald-600" id="stat-approved-published">4</div>
+          <span class="text-[10px] text-slate-400 font-semibold mt-1 block">Committed to master tenders</span>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+          <div class="flex items-center justify-between text-slate-500 mb-2">
+            <span class="text-xs font-bold uppercase tracking-wider">Rejected &amp; Withdrawn</span>
+            <div class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center">
+              <i data-lucide="x-circle" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="text-2xl font-black text-rose-600" id="stat-rejected-withdrawn">2</div>
+          <span class="text-[10px] text-slate-400 font-semibold mt-1 block">Tracked with specific reasons</span>
+        </div>
+      </div>
+
+      <!-- TABS: 1) Tender Amendment Audit Trail  |  2) System & Security Logs -->
+      <div class="border-b border-slate-200 flex items-center gap-6 text-xs font-bold">
+        <button id="tab-btn-amendments" onclick="switchAuditTab('amendments')"
+          class="pb-3 border-b-2 border-blue-600 text-blue-600 flex items-center gap-2 transition-all">
+          <i data-lucide="file-clock" class="w-4 h-4"></i>
+          <span>Tender Amendment Audit Trail</span>
+          <span id="badge-tab-amendments" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700">7</span>
+        </button>
+
+        <button id="tab-btn-system" onclick="switchAuditTab('system')"
+          class="pb-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 transition-all">
+          <i data-lucide="shield" class="w-4 h-4"></i>
+          <span>System &amp; Security Logs</span>
+          <span id="badge-tab-system" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">5</span>
+        </button>
+      </div>
+
+      <!-- ========================================================================= -->
+      <!-- TAB 1: TENDER AMENDMENT AUDIT TRAIL CONTAINER -->
+      <!-- ========================================================================= -->
+      <div id="tab-content-amendments" class="space-y-4">
+
+        <!-- FILTER TOOLBAR -->
+        <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div class="relative flex-1 min-w-[240px]">
+            <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+              <i data-lucide="search" class="w-4 h-4"></i>
+            </span>
+            <input type="text" id="trail-search" oninput="filterAmendmentTrail()"
+              placeholder="Search by tender, actor name, field changed (e.g. EMD)..."
+              class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 text-xs font-semibold text-slate-800 outline-none">
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <!-- Filter by Action -->
+            <select id="filter-action" onchange="filterAmendmentTrail()"
+              class="px-3 py-2 bg-white rounded-xl border border-slate-200 text-slate-700 font-semibold focus:ring-2 focus:ring-blue-500 outline-none">
+              <option value="ALL">All Actions ▾</option>
+              <option value="CREATED">Created (Initiated)</option>
+              <option value="EDITED">Edited (Values Changed)</option>
+              <option value="APPROVED">Approved</option>
+              <option value="PUBLISHED">Published</option>
+              <option value="REJECTED">Rejected</option>
+              <option value="WITHDRAWN">Withdrawn</option>
+            </select>
+
+            <!-- Filter by Tender -->
+            <select id="filter-tender" onchange="filterAmendmentTrail()"
+              class="px-3 py-2 bg-white rounded-xl border border-slate-200 text-slate-700 font-semibold focus:ring-2 focus:ring-blue-500 outline-none">
+              <option value="ALL">All Tenders ▾</option>
+              <option value="GJ/2026/105">GJ/2026/105 (Road Works)</option>
+              <option value="GJ/2026/104">GJ/2026/104 (ICU Ventilators)</option>
+              <option value="GJ/2026/103">GJ/2026/103 (IT Cloud)</option>
+              <option value="GJ/2026/102">GJ/2026/102 (Solar PV)</option>
+            </select>
+
+            <!-- Filter by Role -->
+            <select id="filter-role" onchange="filterAmendmentTrail()"
+              class="px-3 py-2 bg-white rounded-xl border border-slate-200 text-slate-700 font-semibold focus:ring-2 focus:ring-blue-500 outline-none">
+              <option value="ALL">All Roles ▾</option>
+              <option value="Operator">Tender Operator</option>
+              <option value="Officer">Reviewing Officer</option>
+              <option value="Admin">System Admin</option>
+            </select>
+
+            <!-- View Mode Switch: Table vs Timeline -->
+            <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
+              <button id="btn-view-table" onclick="setViewMode('table')"
+                class="px-2.5 py-1 rounded-lg text-xs font-bold transition-all bg-white text-blue-600 shadow-xs flex items-center gap-1.5">
+                <i data-lucide="table" class="w-3.5 h-3.5"></i>
+                <span>Table</span>
+              </button>
+              <button id="btn-view-timeline" onclick="setViewMode('timeline')"
+                class="px-2.5 py-1 rounded-lg text-xs font-bold transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
+                <i data-lucide="git-commit" class="w-3.5 h-3.5"></i>
+                <span>Timeline</span>
+              </button>
+            </div>
+
+            <!-- Reset Button -->
+            <button onclick="resetAmendmentFilters()"
+              class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold flex items-center gap-1.5 transition-colors"
+              title="Reset All Filters">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-slate-500"></i>
+              <span>Reset</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- VIEW 1: AUDIT TRAIL TABLE VIEW -->
+        <div id="container-view-table" class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+          <div class="p-4 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between text-xs">
+            <div class="flex items-center gap-2">
+              <span class="font-extrabold text-slate-800 uppercase tracking-wider">Audit Records Ledger</span>
+              <span id="filtered-record-count" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">7 Entries</span>
+            </div>
+            <span class="text-slate-400 font-mono text-[11px]">Strict Chronological Sequence</span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr class="bg-slate-50/60 border-b border-slate-200 text-slate-500 text-[11px] font-bold uppercase tracking-wider">
+                  <th class="py-3 px-4 w-28">Ref ID &amp; Date</th>
+                  <th class="py-3 px-4">Tender Details</th>
+                  <th class="py-3 px-4">Action Event</th>
+                  <th class="py-3 px-4">Actor (Who)</th>
+                  <th class="py-3 px-4 min-w-[260px]">Changes (Old &rarr; New Values)</th>
+                  <th class="py-3 px-4 text-center">Action</th>
+                </tr>
+              </thead>
+              <tbody id="amendment-trail-tbody" class="divide-y divide-slate-100 font-medium text-slate-700">
+                <!-- Dynamically populated via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- VIEW 2: VISUAL TIMELINE VIEW -->
+        <div id="container-view-timeline" class="hidden bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
+          <div class="mb-5 pb-3 border-b border-slate-100 flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-900">Chronological Sign-Off &amp; Lifecycle Timeline</h3>
+              <p class="text-xs text-slate-500">Step-by-step visual chain from draft creation to approval, rejection, withdrawal, and publication</p>
+            </div>
+            <span class="text-xs font-mono text-slate-400">Audited via SHA-256 Ledger</span>
+          </div>
+
+          <div id="amendment-timeline-flow" class="relative pl-6 space-y-6 timeline-line">
+            <!-- Dynamically populated via JS -->
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ========================================================================= -->
+      <!-- TAB 2: SYSTEM & SECURITY LOGS CONTAINER (Legacy / General Logs) -->
+      <!-- ========================================================================= -->
+      <div id="tab-content-system" class="hidden space-y-4">
+        <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between gap-3 text-xs">
+          <div class="relative flex-1 max-w-md">
+            <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+              <i data-lucide="search" class="w-4 h-4"></i>
+            </span>
+            <input type="text" id="system-search" oninput="filterSystemLogs(this.value)"
+              placeholder="Search user, action, IP address..."
+              class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 text-xs font-semibold text-slate-800 outline-none">
+          </div>
+          <button onclick="exportSystemLogsCSV()"
+            class="px-4 py-2 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-1.5">
+            <i data-lucide="download" class="w-3.5 h-3.5 text-blue-600"></i>
+            <span>Export System Logs</span>
+          </button>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+          <div class="p-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700">System Activity Ledger</h2>
+            <span class="text-xs text-slate-500 font-bold" id="system-log-count">5 Events Logged</span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr class="border-b border-slate-200 text-slate-500 text-[11px] font-bold uppercase">
+                  <th class="py-3 px-4">Timestamp</th>
+                  <th class="py-3 px-4">Actor</th>
+                  <th class="py-3 px-4">Action Event</th>
+                  <th class="py-3 px-4">Target Entity</th>
+                  <th class="py-3 px-4">IP Address</th>
+                  <th class="py-3 px-4 text-right">Status</th>
+                </tr>
+              </thead>
+              <tbody id="system-audit-table-body" class="divide-y divide-slate-100 font-medium text-slate-700 font-mono">
+                <!-- Dynamically populated via JS -->
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
 
     </main>
   </div>
 
+  <!-- ========================================================================= -->
+  <!-- MODAL: AUDIT RECORD DETAIL & OLD/NEW VALUE DIFF INSPECTOR -->
+  <!-- ========================================================================= -->
+  <div id="modal-audit-detail" class="modal fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 space-y-5 max-h-[90vh] overflow-y-auto">
+      
+      <div class="flex items-start justify-between border-b border-slate-100 pb-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="detail-ref-id" class="font-mono font-bold text-blue-600 text-xs">AMD-AUD-2026-001</span>
+            <span id="detail-action-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">APPROVED</span>
+          </div>
+          <h2 id="detail-title" class="text-base font-extrabold text-slate-900 mt-1">Road Construction Works - State Highway Package 4</h2>
+          <p id="detail-corrigendum" class="text-xs text-slate-500 font-semibold">Corrigendum 02 (v1.1)</p>
+        </div>
+        <button onclick="closeModal('modal-audit-detail')" class="text-slate-400 hover:text-slate-700 p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- ACTOR & TIMESTAMP METADATA GRID -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-100 text-xs">
+        <div>
+          <span class="text-[10px] uppercase font-bold text-slate-400 block">Actor (Who)</span>
+          <span id="detail-actor-name" class="font-bold text-slate-900 block truncate">Kavita Patel</span>
+          <span id="detail-actor-role" class="text-[11px] text-blue-600 font-semibold block">Tender Operator</span>
+        </div>
+        <div>
+          <span class="text-[10px] uppercase font-bold text-slate-400 block">Department</span>
+          <span id="detail-actor-dept" class="font-semibold text-slate-700 block truncate">PWD Tendering Cell</span>
+        </div>
+        <div>
+          <span class="text-[10px] uppercase font-bold text-slate-400 block">Action Date &amp; Time</span>
+          <span id="detail-timestamp" class="font-bold text-slate-900 block">26 Nov 2026, 11:42 IST</span>
+        </div>
+        <div>
+          <span class="text-[10px] uppercase font-bold text-slate-400 block">Origin IP / Station</span>
+          <span id="detail-ip" class="font-mono text-slate-600 block">10.24.112.45</span>
+        </div>
+      </div>
+
+      <!-- REJECTION OR WITHDRAWAL NOTICE (If Applicable) -->
+      <div id="detail-rejection-box" class="hidden p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-xs space-y-1">
+        <div class="flex items-center gap-1.5 text-rose-800 font-bold">
+          <i data-lucide="alert-octagon" class="w-4 h-4 text-rose-600"></i>
+          <span>Official Rejection / Disapproval Grounds</span>
+        </div>
+        <p id="detail-rejection-reason" class="text-rose-700 pl-5 leading-relaxed font-medium"></p>
+      </div>
+
+      <div id="detail-withdrawn-box" class="hidden p-3.5 bg-slate-100 border border-slate-300 rounded-xl text-xs space-y-1">
+        <div class="flex items-center gap-1.5 text-slate-800 font-bold">
+          <i data-lucide="archive" class="w-4 h-4 text-slate-600"></i>
+          <span>Official Withdrawal Justification</span>
+        </div>
+        <p id="detail-withdrawn-reason" class="text-slate-700 pl-5 leading-relaxed font-medium"></p>
+      </div>
+
+      <!-- OLD VS NEW VALUES COMPARISON TABLE -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
+            <i data-lucide="git-compare" class="w-4 h-4 text-blue-600"></i>
+            <span>Audit Diff: Old Value vs. New Value Comparison</span>
+          </h3>
+          <span class="text-[10px] font-semibold text-slate-500">Immutable Cryptographic Snapshot</span>
+        </div>
+
+        <div class="border border-slate-200 rounded-xl overflow-hidden">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 text-[11px] font-bold uppercase">
+              <tr>
+                <th class="py-2.5 px-3">Field / Parameter</th>
+                <th class="py-2.5 px-3">Old / Previous Value</th>
+                <th class="py-2.5 px-3">New / Revised Value</th>
+                <th class="py-2.5 px-3 text-right">Variance / Type</th>
+              </tr>
+            </thead>
+            <tbody id="detail-diff-tbody" class="divide-y divide-slate-100">
+              <!-- Rendered via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- REMARKS & JUSTIFICATION -->
+      <div class="space-y-1 text-xs">
+        <span class="text-[11px] font-bold text-slate-600 uppercase tracking-wider block">Official Remarks &amp; Justification:</span>
+        <div id="detail-remarks" class="p-3 bg-slate-50 rounded-xl border border-slate-200 text-slate-700 leading-relaxed font-medium"></div>
+      </div>
+
+      <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+        <span class="text-slate-400 font-mono text-[11px]">Ledger Status: Verified &amp; Digitally Signed</span>
+        <button onclick="closeModal('modal-audit-detail')"
+          class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition-colors">
+          Close Inspector
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: RECORD NEW AMENDMENT AUDIT ACTION (Action Simulator) -->
+  <!-- ========================================================================= -->
+  <div id="modal-record-audit" class="modal fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[90vh] overflow-y-auto">
+      
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h2 class="text-base font-extrabold text-slate-900">Record New Amendment Action</h2>
+          <p class="text-[11px] text-slate-500">Log operator edits, officer sign-offs, rejections, or publications into the audit trail</p>
+        </div>
+        <button onclick="closeModal('modal-record-audit')" class="text-slate-400 hover:text-slate-700">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form onsubmit="submitNewAmendmentAudit(event)" class="space-y-3.5 text-xs">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Target Tender *</label>
+            <select id="new-audit-tender" required class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="GJ/2026/105">GJ/2026/105 - Road Construction Works</option>
+              <option value="GJ/2026/104">GJ/2026/104 - Supply of ICU Ventilators</option>
+              <option value="GJ/2026/103">GJ/2026/103 - IT Infrastructure Upgrade</option>
+              <option value="GJ/2026/102">GJ/2026/102 - Rooftop Solar PV System</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Corrigendum No. *</label>
+            <input type="text" id="new-audit-corrigendum" required value="Corrigendum 02"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Action Event Type *</label>
+            <select id="new-audit-action" onchange="toggleRejectionField(this.value)" required class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="EDITED">Operator Edited Values (EMD / Deadline)</option>
+              <option value="APPROVED">Officer Approved Amendment</option>
+              <option value="PUBLISHED">Published Revised Version</option>
+              <option value="REJECTED">Officer Rejected Request</option>
+              <option value="WITHDRAWN">Department Withdrew Request</option>
+              <option value="CREATED">Draft Amendment Initiated</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Parameter / Field Changed</label>
+            <input type="text" id="new-audit-field" value="EMD Amount"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+        </div>
+
+        <!-- OLD VALUE VS NEW VALUE INPUTS -->
+        <div class="grid grid-cols-2 gap-3 p-3 bg-slate-50 rounded-xl border border-slate-200">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Old Value (Before Change)</label>
+            <input type="text" id="new-audit-old-val" placeholder="e.g. ₹ 10,00,000" value="₹ 10,00,000"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono text-slate-800 outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">New Value (After Change)</label>
+            <input type="text" id="new-audit-new-val" placeholder="e.g. ₹ 7,50,000" value="₹ 7,50,000"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono text-slate-800 outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+          </div>
+        </div>
+
+        <!-- REJECTION/WITHDRAWAL REASON FIELD -->
+        <div id="group-rejection-reason" class="hidden">
+          <label class="block font-bold text-rose-700 mb-1">Specific Rejection / Withdrawal Reason *</label>
+          <input type="text" id="new-audit-rejection-reason" placeholder="Reason for rejecting or withdrawing this amendment..."
+            class="w-full px-3 py-2 rounded-xl border border-rose-300 bg-rose-50/50 text-slate-800 outline-none focus:ring-2 focus:ring-rose-500">
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Official Remarks &amp; Justification *</label>
+          <textarea id="new-audit-remarks" rows="2" required placeholder="Describe reason for amendment, rule reference, or approval note..."
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 text-slate-800 outline-none focus:ring-2 focus:ring-blue-500">EMD amount reduced to encourage SME participation per notification #FD/2026/89.</textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeModal('modal-record-audit')"
+            class="px-4 py-2 border border-slate-200 text-slate-700 hover:bg-slate-100 rounded-xl font-bold transition-colors">
+            Cancel
+          </button>
+          <button type="submit"
+            class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold transition-all shadow-md shadow-blue-500/20 flex items-center gap-1.5">
+            <i data-lucide="check" class="w-4 h-4"></i>
+            <span>Commit to Audit Trail</span>
+          </button>
+        </div>
+      </form>
+
+    </div>
+  </div>
+
   <script src="shared.js"></script>
   <script>
-    function renderAuditLogs(filterQuery = '') {
-      const tbody = document.getElementById('audit-table-body');
+    let activeTab = 'amendments';
+    let currentViewMode = 'table';
+    let currentFilteredTrail = [];
+
+    // Switch between Amendment Audit Trail and System Logs
+    function switchAuditTab(tab) {
+      activeTab = tab;
+      const tabAmendments = document.getElementById('tab-content-amendments');
+      const tabSystem = document.getElementById('tab-content-system');
+      const btnAmendments = document.getElementById('tab-btn-amendments');
+      const btnSystem = document.getElementById('tab-btn-system');
+
+      if (tab === 'amendments') {
+        tabAmendments.classList.remove('hidden');
+        tabSystem.classList.add('hidden');
+        btnAmendments.className = "pb-3 border-b-2 border-blue-600 text-blue-600 flex items-center gap-2 transition-all font-bold";
+        btnSystem.className = "pb-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 transition-all font-bold";
+        renderAmendmentTrail();
+      } else {
+        tabAmendments.classList.add('hidden');
+        tabSystem.classList.remove('hidden');
+        btnAmendments.className = "pb-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 transition-all font-bold";
+        btnSystem.className = "pb-3 border-b-2 border-blue-600 text-blue-600 flex items-center gap-2 transition-all font-bold";
+        renderSystemLogs();
+      }
+      lucide.createIcons();
+    }
+
+    // Set Table vs Timeline View
+    function setViewMode(mode) {
+      currentViewMode = mode;
+      const tableContainer = document.getElementById('container-view-table');
+      const timelineContainer = document.getElementById('container-view-timeline');
+      const btnTable = document.getElementById('btn-view-table');
+      const btnTimeline = document.getElementById('btn-view-timeline');
+
+      if (mode === 'table') {
+        tableContainer.classList.remove('hidden');
+        timelineContainer.classList.add('hidden');
+        btnTable.className = "px-2.5 py-1 rounded-lg text-xs font-bold transition-all bg-white text-blue-600 shadow-xs flex items-center gap-1.5";
+        btnTimeline.className = "px-2.5 py-1 rounded-lg text-xs font-bold transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1.5";
+      } else {
+        tableContainer.classList.add('hidden');
+        timelineContainer.classList.remove('hidden');
+        btnTable.className = "px-2.5 py-1 rounded-lg text-xs font-bold transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1.5";
+        btnTimeline.className = "px-2.5 py-1 rounded-lg text-xs font-bold transition-all bg-white text-blue-600 shadow-xs flex items-center gap-1.5";
+      }
+      lucide.createIcons();
+    }
+
+    // Render Tender Amendment Audit Trail
+    function renderAmendmentTrail(filterQuery = '') {
+      const trail = (typeof getAmendmentAuditTrail === 'function') ? getAmendmentAuditTrail() : [];
+      const tbody = document.getElementById('amendment-trail-tbody');
+      const timelineFlow = document.getElementById('amendment-timeline-flow');
+      if (!tbody) return;
+
+      tbody.innerHTML = '';
+      if (timelineFlow) timelineFlow.innerHTML = '';
+
+      const q = (filterQuery || document.getElementById('trail-search')?.value || '').toLowerCase().trim();
+      const actionFilter = document.getElementById('filter-action')?.value || 'ALL';
+      const tenderFilter = document.getElementById('filter-tender')?.value || 'ALL';
+      const roleFilter = document.getElementById('filter-role')?.value || 'ALL';
+
+      const filtered = trail.filter(item => {
+        const matchesQ = !q ||
+          item.id.toLowerCase().includes(q) ||
+          item.tenderId.toLowerCase().includes(q) ||
+          item.tenderTitle.toLowerCase().includes(q) ||
+          item.corrigendumNo.toLowerCase().includes(q) ||
+          item.actor.name.toLowerCase().includes(q) ||
+          item.actor.role.toLowerCase().includes(q) ||
+          (item.changes && item.changes.some(c => c.field.toLowerCase().includes(q) || c.newValue.toLowerCase().includes(q) || c.oldValue.toLowerCase().includes(q)));
+
+        const matchesAction = actionFilter === 'ALL' || item.action === actionFilter;
+        const matchesTender = tenderFilter === 'ALL' || item.tenderId === tenderFilter;
+        const matchesRole = roleFilter === 'ALL' || item.actor.role.toLowerCase().includes(roleFilter.toLowerCase());
+
+        return matchesQ && matchesAction && matchesTender && matchesRole;
+      });
+
+      currentFilteredTrail = filtered;
+
+      // Update counters
+      const countEl = document.getElementById('filtered-record-count');
+      if (countEl) countEl.innerText = `${filtered.length} Entries`;
+
+      const badgeTab = document.getElementById('badge-tab-amendments');
+      if (badgeTab) badgeTab.innerText = trail.length;
+
+      // Update Metric Cards
+      updateAuditMetrics(trail);
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-12 text-center text-slate-400">
+              <div class="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center mx-auto mb-2 text-slate-400">
+                <i data-lucide="search-x" class="w-6 h-6"></i>
+              </div>
+              <p class="font-bold text-slate-700 text-sm">No amendment audit records found</p>
+              <p class="text-xs text-slate-400 mt-0.5">Try adjusting your filters or click Reset.</p>
+              <button onclick="resetAmendmentFilters()" class="mt-3 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold inline-flex items-center gap-1.5">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                <span>Reset Filters</span>
+              </button>
+            </td>
+          </tr>
+        `;
+        if (timelineFlow) {
+          timelineFlow.innerHTML = `
+            <div class="py-8 text-center text-slate-400">
+              <p class="text-xs">No timeline records match the active filter criteria.</p>
+            </div>
+          `;
+        }
+        lucide.createIcons();
+        return;
+      }
+
+      // Render Table Rows & Timeline Cards
+      filtered.forEach((log, index) => {
+        // Action badge styling
+        let actionBadge = '';
+        let timelineIcon = 'git-commit';
+        let timelineIconBg = 'bg-blue-600 text-white';
+
+        if (log.action === 'APPROVED') {
+          actionBadge = `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1 w-fit"><i data-lucide="check" class="w-3 h-3"></i> Approved</span>`;
+          timelineIcon = 'check';
+          timelineIconBg = 'bg-emerald-600 text-white';
+        } else if (log.action === 'PUBLISHED') {
+          actionBadge = `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-purple-50 text-purple-700 border border-purple-200 flex items-center gap-1 w-fit"><i data-lucide="globe" class="w-3 h-3"></i> Published</span>`;
+          timelineIcon = 'globe';
+          timelineIconBg = 'bg-purple-600 text-white';
+        } else if (log.action === 'EDITED') {
+          actionBadge = `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-50 text-amber-700 border border-amber-200 flex items-center gap-1 w-fit"><i data-lucide="edit-3" class="w-3 h-3"></i> Value Modified</span>`;
+          timelineIcon = 'edit-3';
+          timelineIconBg = 'bg-amber-600 text-white';
+        } else if (log.action === 'REJECTED') {
+          actionBadge = `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-50 text-rose-700 border border-rose-200 flex items-center gap-1 w-fit"><i data-lucide="x" class="w-3 h-3"></i> Rejected</span>`;
+          timelineIcon = 'x';
+          timelineIconBg = 'bg-rose-600 text-white';
+        } else if (log.action === 'WITHDRAWN') {
+          actionBadge = `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-700 border border-slate-300 flex items-center gap-1 w-fit"><i data-lucide="archive" class="w-3 h-3"></i> Withdrawn</span>`;
+          timelineIcon = 'archive';
+          timelineIconBg = 'bg-slate-600 text-white';
+        } else {
+          actionBadge = `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-50 text-blue-700 border border-blue-200 flex items-center gap-1 w-fit"><i data-lucide="plus" class="w-3 h-3"></i> Created</span>`;
+        }
+
+        // Changes summary chips
+        let changesSummaryHtml = '';
+        if (log.changes && log.changes.length > 0) {
+          changesSummaryHtml = log.changes.map(ch => `
+            <div class="text-[11px] bg-slate-50 border border-slate-200 rounded-lg p-1.5 space-y-0.5 font-mono">
+              <div class="font-bold text-slate-700 text-[10px] uppercase font-sans">${ch.field}:</div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-rose-600 line-through bg-rose-50 px-1 rounded">${ch.oldValue}</span>
+                <span class="text-slate-400 font-sans">&rarr;</span>
+                <span class="text-emerald-700 font-bold bg-emerald-50 px-1 rounded">${ch.newValue}</span>
+              </div>
+            </div>
+          `).join('');
+        } else {
+          changesSummaryHtml = `<span class="text-slate-400 text-[11px] italic">No numeric field variance recorded</span>`;
+        }
+
+        // Table Row
+        const tr = document.createElement('tr');
+        tr.className = "hover:bg-slate-50 transition-colors cursor-pointer";
+        tr.onclick = (e) => {
+          if (e.target.closest('a')) return;
+          viewAuditDetail(log.id);
+        };
+
+        tr.innerHTML = `
+          <td class="py-3 px-4">
+            <span class="font-mono font-bold text-blue-600 block text-[11px]">${log.id}</span>
+            <span class="text-[10px] text-slate-400 block mt-0.5">${log.timestamp}</span>
+          </td>
+          <td class="py-3 px-4">
+            <div class="font-mono font-bold text-slate-900">${log.tenderId}</div>
+            <div class="text-slate-600 font-semibold truncate max-w-[200px]" title="${log.tenderTitle}">${log.tenderTitle}</div>
+            <div class="text-[10px] text-slate-400 font-medium">${log.corrigendumNo} (${log.version})</div>
+          </td>
+          <td class="py-3 px-4">
+            ${actionBadge}
+            <span class="text-[10px] text-slate-500 mt-1 block truncate max-w-[140px]">${log.actionLabel || log.lifecycleStage}</span>
+          </td>
+          <td class="py-3 px-4">
+            <div class="font-bold text-slate-900 text-xs">${log.actor.name}</div>
+            <div class="text-[10px] font-semibold text-blue-600">${log.actor.role}</div>
+            <div class="text-[10px] text-slate-400 truncate max-w-[140px]">${log.actor.department || ''}</div>
+          </td>
+          <td class="py-3 px-4">
+            <div class="space-y-1.5">
+              ${changesSummaryHtml}
+            </div>
+          </td>
+          <td class="py-3 px-4 text-center">
+            <button onclick="viewAuditDetail('${log.id}')"
+              class="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors inline-flex items-center gap-1"
+              title="Inspect Details & Old/New Diff">
+              <i data-lucide="eye" class="w-4 h-4"></i>
+              <span class="text-[11px] font-bold text-blue-600 hidden sm:inline">Details</span>
+            </button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+
+        // Timeline Node
+        if (timelineFlow) {
+          const node = document.createElement('div');
+          node.className = "relative flex items-start gap-4";
+          node.innerHTML = `
+            <div class="w-10 h-10 rounded-2xl ${timelineIconBg} flex items-center justify-center shrink-0 z-10 shadow-sm border-2 border-white">
+              <i data-lucide="${timelineIcon}" class="w-4 h-4"></i>
+            </div>
+            <div class="flex-1 bg-slate-50 hover:bg-slate-100/70 transition-all p-4 rounded-2xl border border-slate-200 cursor-pointer"
+                 onclick="viewAuditDetail('${log.id}')">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 border-b border-slate-200/60 pb-2 mb-2">
+                <div class="flex items-center gap-2">
+                  <span class="font-mono font-bold text-blue-700 text-xs">${log.id}</span>
+                  <span class="text-xs font-black text-slate-900">${log.actionLabel || log.action}</span>
+                  ${actionBadge}
+                </div>
+                <span class="text-[11px] text-slate-400 font-mono">${log.timestamp}</span>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs mb-2">
+                <div>
+                  <span class="text-[10px] text-slate-400 uppercase font-bold block">Tender</span>
+                  <span class="font-bold text-slate-800">${log.tenderId}</span>
+                  <p class="text-[11px] text-slate-500 truncate">${log.tenderTitle}</p>
+                </div>
+                <div>
+                  <span class="text-[10px] text-slate-400 uppercase font-bold block">Sign-off Actor</span>
+                  <span class="font-bold text-slate-800">${log.actor.name}</span>
+                  <span class="text-[11px] text-blue-600 font-semibold block">${log.actor.role}</span>
+                </div>
+                <div>
+                  <span class="text-[10px] text-slate-400 uppercase font-bold block">Corrigendum Reference</span>
+                  <span class="font-bold text-slate-800">${log.corrigendumNo}</span>
+                  <span class="text-[11px] text-slate-500 font-mono block">Version ${log.version}</span>
+                </div>
+              </div>
+
+              <div class="p-2.5 bg-white rounded-xl border border-slate-200 space-y-1">
+                <div class="text-[10px] font-bold text-slate-500 uppercase">Field Changes (Old vs New):</div>
+                ${changesSummaryHtml}
+                <div class="text-[11px] text-slate-600 mt-2 pt-1 border-t border-slate-100">
+                  <strong>Remarks:</strong> ${log.remarks}
+                </div>
+              </div>
+            </div>
+          `;
+          timelineFlow.appendChild(node);
+        }
+      });
+
+      lucide.createIcons();
+    }
+
+    // Update KPI Metric Cards based on audit data
+    function updateAuditMetrics(trail) {
+      const totalEvents = trail.length;
+      let totalValueChanges = 0;
+      let approvedPublished = 0;
+      let rejectedWithdrawn = 0;
+
+      trail.forEach(item => {
+        if (item.changes) totalValueChanges += item.changes.length;
+        if (item.action === 'APPROVED' || item.action === 'PUBLISHED') approvedPublished++;
+        if (item.action === 'REJECTED' || item.action === 'WITHDRAWN') rejectedWithdrawn++;
+      });
+
+      const elTotal = document.getElementById('stat-total-events');
+      const elChanges = document.getElementById('stat-value-changes');
+      const elApproved = document.getElementById('stat-approved-published');
+      const elRejected = document.getElementById('stat-rejected-withdrawn');
+
+      if (elTotal) elTotal.innerText = totalEvents;
+      if (elChanges) elChanges.innerText = totalValueChanges;
+      if (elApproved) elApproved.innerText = approvedPublished;
+      if (elRejected) elRejected.innerText = rejectedWithdrawn;
+    }
+
+    // Filter Trail Function
+    function filterAmendmentTrail() {
+      renderAmendmentTrail();
+    }
+
+    // Filter by specific Tender (e.g. GJ/2026/105)
+    function filterByTender(tenderId) {
+      const tenderSelect = document.getElementById('filter-tender');
+      if (tenderSelect) {
+        tenderSelect.value = tenderId;
+        renderAmendmentTrail();
+        showToast(`Filtered audit records for Tender ${tenderId}`, 'info');
+      }
+    }
+
+    // Reset Filters
+    function resetAmendmentFilters() {
+      const s = document.getElementById('trail-search');
+      const a = document.getElementById('filter-action');
+      const t = document.getElementById('filter-tender');
+      const r = document.getElementById('filter-role');
+      if (s) s.value = '';
+      if (a) a.value = 'ALL';
+      if (t) t.value = 'ALL';
+      if (r) r.value = 'ALL';
+      renderAmendmentTrail();
+      showToast('Amendment audit filters reset', 'info');
+    }
+
+    // Open Audit Record Detail Modal
+    function viewAuditDetail(auditId) {
+      const trail = (typeof getAmendmentAuditTrail === 'function') ? getAmendmentAuditTrail() : [];
+      const item = trail.find(x => x.id === auditId);
+      if (!item) return;
+
+      document.getElementById('detail-ref-id').innerText = item.id;
+      document.getElementById('detail-title').innerText = `${item.tenderId}: ${item.tenderTitle}`;
+      document.getElementById('detail-corrigendum').innerText = `${item.corrigendumNo} (Target Version: ${item.version})`;
+
+      // Action Badge
+      const badgeEl = document.getElementById('detail-action-badge');
+      if (badgeEl) {
+        badgeEl.innerText = item.action;
+        badgeEl.className = item.action === 'APPROVED' ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800'
+                          : (item.action === 'PUBLISHED' ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800'
+                          : (item.action === 'REJECTED' ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800'
+                          : (item.action === 'WITHDRAWN' ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-800'
+                          : 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800')));
+      }
+
+      document.getElementById('detail-actor-name').innerText = item.actor.name;
+      document.getElementById('detail-actor-role').innerText = item.actor.role;
+      document.getElementById('detail-actor-dept').innerText = item.actor.department || 'N/A';
+      document.getElementById('detail-timestamp').innerText = item.timestamp;
+      document.getElementById('detail-ip').innerText = item.actor.ip || '127.0.0.1';
+      document.getElementById('detail-remarks').innerText = item.remarks || 'No additional remarks.';
+
+      // Rejection or Withdrawn Callout
+      const rejBox = document.getElementById('detail-rejection-box');
+      const rejReason = document.getElementById('detail-rejection-reason');
+      if (item.action === 'REJECTED' && item.rejectionReason) {
+        rejBox.classList.remove('hidden');
+        rejReason.innerText = item.rejectionReason;
+      } else {
+        rejBox.classList.add('hidden');
+      }
+
+      const withBox = document.getElementById('detail-withdrawn-box');
+      const withReason = document.getElementById('detail-withdrawn-reason');
+      if (item.action === 'WITHDRAWN' && item.withdrawnReason) {
+        withBox.classList.remove('hidden');
+        withReason.innerText = item.withdrawnReason;
+      } else {
+        withBox.classList.add('hidden');
+      }
+
+      // Old vs New Diff Table
+      const diffTbody = document.getElementById('detail-diff-tbody');
+      diffTbody.innerHTML = '';
+
+      if (item.changes && item.changes.length > 0) {
+        item.changes.forEach(ch => {
+          const tr = document.createElement('tr');
+          tr.className = "hover:bg-slate-50";
+          tr.innerHTML = `
+            <td class="py-2.5 px-3 font-bold text-slate-800">${ch.field}</td>
+            <td class="py-2.5 px-3 font-mono text-rose-700 bg-rose-50/50 line-through">${ch.oldValue}</td>
+            <td class="py-2.5 px-3 font-mono text-emerald-800 bg-emerald-50/50 font-bold">${ch.newValue}</td>
+            <td class="py-2.5 px-3 text-right">
+              <span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-blue-50 text-blue-700 border border-blue-200">${ch.changeType || 'MODIFIED'}</span>
+            </td>
+          `;
+          diffTbody.appendChild(tr);
+        });
+      } else {
+        diffTbody.innerHTML = `
+          <tr>
+            <td colspan="4" class="py-4 text-center text-slate-400 italic">No specific field modifications recorded for this stage.</td>
+          </tr>
+        `;
+      }
+
+      document.getElementById('modal-audit-detail').classList.add('open');
+      lucide.createIcons();
+    }
+
+    // Modal Control
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    function openRecordAuditModal() {
+      const user = getActiveUser();
+      if (user.role === 'VIEWER') {
+        showToast("Access Restricted: Viewers cannot record audit events.", "error");
+        return;
+      }
+      document.getElementById('modal-record-audit').classList.add('open');
+    }
+
+    function toggleRejectionField(action) {
+      const box = document.getElementById('group-rejection-reason');
+      if (action === 'REJECTED' || action === 'WITHDRAWN') {
+        box.classList.remove('hidden');
+        document.getElementById('new-audit-rejection-reason').required = true;
+      } else {
+        box.classList.add('hidden');
+        document.getElementById('new-audit-rejection-reason').required = false;
+      }
+    }
+
+    // Submit new amendment audit action
+    function submitNewAmendmentAudit(e) {
+      e.preventDefault();
+      const user = getActiveUser();
+      const tenderId = document.getElementById('new-audit-tender').value;
+      const corrigendumNo = document.getElementById('new-audit-corrigendum').value;
+      const action = document.getElementById('new-audit-action').value;
+      const field = document.getElementById('new-audit-field').value;
+      const oldVal = document.getElementById('new-audit-old-val').value;
+      const newVal = document.getElementById('new-audit-new-val').value;
+      const remarks = document.getElementById('new-audit-remarks').value;
+      const rejReason = document.getElementById('new-audit-rejection-reason').value;
+
+      let tenderTitle = "Road Construction Works - State Highway Package 4";
+      if (tenderId === 'GJ/2026/104') tenderTitle = "Supply of Advanced ICU Ventilators & Telemetry Systems";
+      if (tenderId === 'GJ/2026/103') tenderTitle = "IT Infrastructure Upgrade & Data Center Cloud Setup";
+      if (tenderId === 'GJ/2026/102') tenderTitle = "Turnkey Rooftop Solar PV System (250 kWp)";
+
+      const entry = {
+        tenderId: tenderId,
+        tenderTitle: tenderTitle,
+        corrigendumNo: corrigendumNo,
+        action: action,
+        actionLabel: action === 'EDITED' ? `${field} Modified by ${user.name}` : (action + ' by ' + user.name),
+        actor: {
+          name: user.name,
+          role: user.role === 'ADMIN' ? 'System Admin' : (user.role === 'OPERATOR' ? 'Tender Operator' : 'Reviewing Officer'),
+          department: user.role === 'ADMIN' ? 'Administration' : 'Procurement Cell',
+          userId: 'USR-' + (user.name.split(' ')[0] || 'OP'),
+          ip: '127.0.0.1'
+        },
+        changes: (field && (oldVal || newVal)) ? [{
+          field: field,
+          oldValue: oldVal || 'N/A',
+          newValue: newVal || 'N/A',
+          changeType: 'MODIFIED'
+        }] : [],
+        remarks: remarks,
+        rejectionReason: action === 'REJECTED' ? rejReason : null,
+        withdrawnReason: action === 'WITHDRAWN' ? rejReason : null
+      };
+
+      if (typeof addAmendmentAuditEntry === 'function') {
+        const added = addAmendmentAuditEntry(entry);
+        showToast(`Audit record committed: ${added.id} (${action})`, 'success');
+      }
+
+      closeModal('modal-record-audit');
+      renderAmendmentTrail();
+      e.target.reset();
+    }
+
+    // Export CSV
+    function exportCurrentAuditCSV() {
+      const trail = currentFilteredTrail.length > 0 ? currentFilteredTrail : ((typeof getAmendmentAuditTrail === 'function') ? getAmendmentAuditTrail() : []);
+      let csv = "Audit_ID,Timestamp,Tender_ID,Tender_Title,Corrigendum_No,Action,Actor_Name,Actor_Role,Field_Modified,Old_Value,New_Value,Remarks,Rejection_Withdrawn_Reason\n";
+      
+      trail.forEach(t => {
+        const change = (t.changes && t.changes.length > 0) ? t.changes[0] : { field: 'N/A', oldValue: 'N/A', newValue: 'N/A' };
+        csv += `"${t.id}","${t.timestamp}","${t.tenderId}","${(t.tenderTitle||'').replace(/"/g, '""')}","${t.corrigendumNo}","${t.action}","${t.actor.name}","${t.actor.role}","${change.field}","${(change.oldValue||'').replace(/"/g, '""')}","${(change.newValue||'').replace(/"/g, '""')}","${(t.remarks||'').replace(/"/g, '""')}","${(t.rejectionReason || t.withdrawnReason || '').replace(/"/g, '""')}"\n`;
+      });
+
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.setAttribute('href', url);
+      link.setAttribute('download', `Tender_Amendment_Audit_Trail_${new Date().toISOString().slice(0,10)}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast('Tender Amendment Audit Trail CSV exported successfully!', 'success');
+    }
+
+    // ==========================================================
+    // SYSTEM LOGS (TAB 2)
+    // ==========================================================
+    function renderSystemLogs(filterQuery = '') {
+      const tbody = document.getElementById('system-audit-table-body');
       if (!tbody) return;
       tbody.innerHTML = '';
 
@@ -294,29 +1252,15 @@
                l.status.toLowerCase().includes(q);
       });
 
-      if (filtered.length === 0) {
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="6" class="py-12 text-center text-slate-400">
-              <i data-lucide="shield-alert" class="w-8 h-8 mx-auto mb-2 opacity-40"></i>
-              <p class="font-bold text-slate-700">No audit logs matching query</p>
-            </td>
-          </tr>
-        `;
-        lucide.createIcons();
-        return;
-      }
+      const countEl = document.getElementById('system-log-count');
+      if (countEl) countEl.innerText = `${filtered.length} Events Logged`;
 
       filtered.forEach(log => {
         const tr = document.createElement('tr');
         tr.className = "hover:bg-slate-50 transition-colors";
-        
         let statusBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">SUCCESS</span>';
-        if (log.status === 'FORBIDDEN') {
-          statusBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">FORBIDDEN</span>';
-        } else if (log.status === 'FAILED' || log.status === 'ERROR') {
-          statusBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800">FAILED</span>';
-        }
+        if (log.status === 'FORBIDDEN') statusBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">FORBIDDEN</span>';
+        else if (log.status === 'FAILED') statusBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800">FAILED</span>';
 
         tr.innerHTML = `
           <td class="py-3.5 px-4 text-slate-500 font-mono">${log.timestamp}</td>
@@ -331,34 +1275,57 @@
       lucide.createIcons();
     }
 
-    function exportAuditLogsCSV() {
+    function filterSystemLogs(q) {
+      renderSystemLogs(q);
+    }
+
+    function exportSystemLogsCSV() {
       const logs = (typeof getAuditLogs === 'function') ? getAuditLogs() : [];
       let csv = "Timestamp,User,Action,Details,IP_Address,Status\n";
       logs.forEach(l => {
         csv += `"${l.timestamp}","${l.user}","${l.action}","${(l.details || '').replace(/"/g, '""')}","${l.ip || '127.0.0.1'}","${l.status}"\n`;
       });
-
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.setAttribute('href', url);
-      link.setAttribute('download', `Audit_Log_Export_${new Date().toISOString().slice(0,10)}.csv`);
+      link.setAttribute('download', `System_Audit_Logs_${new Date().toISOString().slice(0,10)}.csv`);
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      showToast('Audit log export downloaded successfully!', 'success');
+      showToast('System audit log export downloaded successfully!', 'success');
     }
 
     document.addEventListener('DOMContentLoaded', () => {
       lucide.createIcons();
       initSharedNav('audit');
-      renderAuditLogs();
 
-      // Connect search if input exists
-      const searchInput = document.querySelector('input[placeholder*="Search"]');
-      if (searchInput) {
-        searchInput.addEventListener('input', (e) => {
-          renderAuditLogs(e.target.value);
+      // Check URL params for tender filter
+      let tenderParam = null;
+      if (typeof URLSearchParams !== 'undefined' && window.location && window.location.search) {
+        try {
+          const urlParams = new URLSearchParams(window.location.search);
+          tenderParam = urlParams.get('tender');
+        } catch (e) {}
+      }
+      if (tenderParam) {
+        const tenderSelect = document.getElementById('filter-tender');
+        if (tenderSelect) tenderSelect.value = tenderParam;
+      }
+
+      renderAmendmentTrail();
+      renderSystemLogs();
+
+      // Connect global search
+      const globalSearch = document.getElementById('global-search');
+      if (globalSearch) {
+        globalSearch.addEventListener('input', (e) => {
+          if (activeTab === 'amendments') {
+            document.getElementById('trail-search').value = e.target.value;
+            filterAmendmentTrail();
+          } else {
+            filterSystemLogs(e.target.value);
+          }
         });
       }
     });
