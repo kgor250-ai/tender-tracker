@@ -629,6 +629,31 @@ function addAmendmentAuditEntry(entry) {
 
   trail.unshift(newEntry);
   saveAmendmentAuditTrail(trail);
+
+  // Synchronize live tender values if amendment is approved or published
+  if (entry.action === 'APPROVED' || entry.action === 'PUBLISHED') {
+    try {
+      const store = getAllTendersStore();
+      const tKey = entry.tenderId ? entry.tenderId.replace(/\//g, '-') : 'GJ-2026-105';
+      if (store && store[tKey]) {
+        const latestVer = store[tKey].versions[store[tKey].versions.length - 1];
+        if (entry.changes && Array.isArray(entry.changes)) {
+          entry.changes.forEach(ch => {
+            if (ch.field.toLowerCase().includes('emd')) {
+              store[tKey].emdAmount = ch.newValue;
+              if (latestVer && latestVer.values) latestVer.values.emdAmount = ch.newValue;
+            }
+            if (ch.field.toLowerCase().includes('deadline')) {
+              if (latestVer && latestVer.values) latestVer.values.submissionDeadline = ch.newValue;
+            }
+          });
+          saveTenderVersionsStore(store);
+        }
+      }
+    } catch (e) {
+      console.warn('Sync live tender store error:', e);
+    }
+  }
   
   // Also register in general audit logs for unified compliance
   if (typeof addAuditLog === 'function') {
@@ -1128,7 +1153,8 @@ const DEFAULT_TENDER_VERSIONS = {
     category: "Infrastructure",
     location: "Gujarat, India",
     estimatedCost: "₹ 5,00,00,000",
-    emdAmount: "₹ 10,00,000",
+    emdAmount: "₹ 7,50,000",
+    originalEmdAmount: "₹ 10,00,000",
     tenderFee: "₹ 5,000",
     currentVersion: "v1.2",
     versions: [
@@ -1198,14 +1224,14 @@ const DEFAULT_TENDER_VERSIONS = {
         publishDate: "07 Nov 2026",
         publishedBy: "Rajesh Kumar (Tender Operator)",
         status: "Active (Latest)",
-        description: "Official 10-day extension of bid submission deadline and technical bid opening schedule due to public holidays.",
+        description: "Official 10-day extension of bid submission deadline, schedule revision, and EMD amount relaxation per MSME circular #FD/2026/89.",
         documentRef: "Corrigendum_02_Deadline_Extension.pdf",
         values: {
           submissionDeadline: "30 Nov 2026, 17:00 IST",
           technicalBidOpening: "01 Dec 2026, 11:00 IST",
           financialBidOpening: "05 Dec 2026, 15:00 IST",
           eligibilityTurnover: "₹ 10,00,00,000 in last 3 financial years",
-          emdAmount: "₹ 10,00,000",
+          emdAmount: "₹ 7,50,000",
           completionPeriod: "18 Calendar Months",
           preBidMeeting: "12 Nov 2026, 14:00 IST (Virtual via Webex)",
           technicalSpecs: "Clause 4.1: Bituminous Concrete Grade 2 as per IRC:111-2009 standards"
