@@ -20,6 +20,7 @@
       /* Fixed sidebar - prevents sidebar from scrolling with page */
           /* Fixed sidebar - prevents sidebar from scrolling with page */
           /* Fixed sidebar - prevents sidebar from scrolling with page */
+    .bg-sidebar { background-color: #0b192c; }
     aside.fixed-sidebar {
       position: fixed;
       top: 0;
@@ -41,7 +42,7 @@
 <body class="bg-slate-50 text-slate-800 antialiased flex min-h-screen">
 
   <!-- SIDEBAR -->
-  <aside class="w-64 bg-[#0b192c] text-white flex flex-col justify-between shrink-0 hidden md:flex border-r border-slate-800">
+  <aside class="w-64 bg-sidebar fixed-sidebar text-white flex flex-col justify-between shrink-0 min-h-screen border-r border-slate-800">
     <div class="p-5 space-y-6">
       <!-- App Brand -->
       <a href="dashboard.html" class="flex items-center gap-3">
