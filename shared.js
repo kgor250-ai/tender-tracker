@@ -16,6 +16,36 @@ const DEFAULT_TENDERS = [
   { id: "GJ/2026/096", title: "Street Light LED Conversion & Smart Monitoring", dept: "Urban Dev", pubDate: "18 Oct 2026", deadline: "02 Nov 2026", status: "Published", cat: "Urban", estimatedCost: "₹ 2,10,00,000", amendmentsCount: 0 }
 ];
 
+
+// Historical Tender Archives for Multi-Timeframe Filtering (Last 90 Days & FY 2026-27 YTD)
+const HISTORICAL_TENDERS_90D = [
+  { id: "GJ/2026/095", title: "District Hospital Oxygen Generation Plant Setup", dept: "Health Dept.", pubDate: "28 Sep 2026", deadline: "25 Oct 2026", status: "Amended", cat: "Medical", estimatedCost: "₹ 2,90,00,000", amendmentsCount: 2, timeframeScope: "90d" },
+  { id: "GJ/2026/094", title: "Four-Laning of State Highway Corridor Phase II", dept: "PWD", pubDate: "22 Sep 2026", deadline: "18 Oct 2026", status: "Corrigendum", cat: "Infrastructure", estimatedCost: "₹ 14,50,00,000", amendmentsCount: 1, timeframeScope: "90d" },
+  { id: "GJ/2026/093", title: "State Data Center Disaster Recovery Cloud Nodes", dept: "IT Dept.", pubDate: "15 Sep 2026", deadline: "12 Oct 2026", status: "Amended", cat: "IT", estimatedCost: "₹ 4,80,00,000", amendmentsCount: 2, timeframeScope: "90d" },
+  { id: "GJ/2026/092", title: "Municipal Solid Waste Processing Facility", dept: "Urban Dev", pubDate: "09 Sep 2026", deadline: "05 Oct 2026", status: "Published", cat: "Urban", estimatedCost: "₹ 3,60,00,000", amendmentsCount: 0, timeframeScope: "90d" },
+  { id: "GJ/2026/091", title: "66kV Substation Smart Telemetry & SCADA Upgrade", dept: "Energy Dept", pubDate: "02 Sep 2026", deadline: "28 Sep 2026", status: "Corrigendum", cat: "Infrastructure", estimatedCost: "₹ 5,20,00,000", amendmentsCount: 1, timeframeScope: "90d" },
+  { id: "GJ/2026/090", title: "Rural Drinking Water Micro-Filtration Units", dept: "Water Dept.", pubDate: "24 Aug 2026", deadline: "20 Sep 2026", status: "Amended", cat: "Urban", estimatedCost: "₹ 2,15,00,000", amendmentsCount: 2, timeframeScope: "90d" },
+  { id: "GJ/2026/089", title: "Turnkey Rooftop Solar PV System (250 kWp) Phase I", dept: "Energy Dept", pubDate: "16 Aug 2026", deadline: "12 Sep 2026", status: "Amended", cat: "Infrastructure", estimatedCost: "₹ 1,80,00,000", amendmentsCount: 3, timeframeScope: "90d" },
+  { id: "GJ/2026/088", title: "Integrated University Campus Wi-Fi & Fiber Grid", dept: "Education Dept.", pubDate: "10 Aug 2026", deadline: "05 Sep 2026", status: "Published", cat: "Education", estimatedCost: "₹ 1,40,00,000", amendmentsCount: 0, timeframeScope: "90d" }
+];
+
+const HISTORICAL_TENDERS_FY_YTD = [
+  { id: "GJ/2026/085", title: "Primary Health Center Diagnostic Lab Modernization", dept: "Health Dept.", pubDate: "25 Jul 2026", deadline: "20 Aug 2026", status: "Amended", cat: "Medical", estimatedCost: "₹ 3,10,00,000", amendmentsCount: 2, timeframeScope: "ytd" },
+  { id: "GJ/2026/082", title: "Canal Lining & Minor Irrigation Restoration Package", dept: "Water Dept.", pubDate: "14 Jul 2026", deadline: "10 Aug 2026", status: "Corrigendum", cat: "Infrastructure", estimatedCost: "₹ 6,40,00,000", amendmentsCount: 1, timeframeScope: "ytd" },
+  { id: "GJ/2026/079", title: "E-Governance District Portal Security Audit", dept: "IT Dept.", pubDate: "03 Jul 2026", deadline: "29 Jul 2026", status: "Published", cat: "IT", estimatedCost: "₹ 95,00,000", amendmentsCount: 0, timeframeScope: "ytd" },
+  { id: "GJ/2026/076", title: "Collectorate Annex Green Building Construction", dept: "PWD", pubDate: "22 Jun 2026", deadline: "18 Jul 2026", status: "Amended", cat: "Infrastructure", estimatedCost: "₹ 9,20,00,000", amendmentsCount: 3, timeframeScope: "ytd" },
+  { id: "GJ/2026/074", title: "Ambulance Fleet GPS & Emergency Dispatch Network", dept: "Health Dept.", pubDate: "15 Jun 2026", deadline: "10 Jul 2026", status: "Corrigendum", cat: "Medical", estimatedCost: "₹ 2,65,00,000", amendmentsCount: 1, timeframeScope: "ytd" },
+  { id: "GJ/2026/071", title: "Smart Traffic Signal & ANPR Camera Rollout", dept: "Home Dept.", pubDate: "05 Jun 2026", deadline: "30 Jun 2026", status: "Amended", cat: "IT", estimatedCost: "₹ 7,80,00,000", amendmentsCount: 2, timeframeScope: "ytd" },
+  { id: "GJ/2026/068", title: "Government Engineering College Robotics Lab", dept: "Education Dept.", pubDate: "24 May 2026", deadline: "20 Jun 2026", status: "Published", cat: "Education", estimatedCost: "₹ 1,90,00,000", amendmentsCount: 0, timeframeScope: "ytd" },
+  { id: "GJ/2026/065", title: "Stormwater Drainage & Flood Mitigation Works", dept: "Urban Dev", pubDate: "12 May 2026", deadline: "08 Jun 2026", status: "Amended", cat: "Urban", estimatedCost: "₹ 11,40,00,000", amendmentsCount: 2, timeframeScope: "ytd" },
+  { id: "GJ/2026/062", title: "District Civil Hospital MRI & CT Scan Turnkey", dept: "Health Dept.", pubDate: "02 May 2026", deadline: "28 May 2026", status: "Corrigendum", cat: "Medical", estimatedCost: "₹ 8,50,00,000", amendmentsCount: 1, timeframeScope: "ytd" },
+  { id: "GJ/2026/059", title: "State Highway Toll Plaza Electronic Integration", dept: "PWD", pubDate: "21 Apr 2026", deadline: "18 May 2026", status: "Amended", cat: "Infrastructure", estimatedCost: "₹ 4,30,00,000", amendmentsCount: 2, timeframeScope: "ytd" },
+  { id: "GJ/2026/056", title: "Solar Micro-Grid Installation for Tribal Schools", dept: "Energy Dept", pubDate: "14 Apr 2026", deadline: "10 May 2026", status: "Published", cat: "Infrastructure", estimatedCost: "₹ 2,25,00,000", amendmentsCount: 0, timeframeScope: "ytd" },
+  { id: "GJ/2026/053", title: "GIS Property Tax Mapping for Tier-2 Municipalities", dept: "Urban Dev", pubDate: "08 Apr 2026", deadline: "04 May 2026", status: "Corrigendum", cat: "Urban", estimatedCost: "₹ 3,05,00,000", amendmentsCount: 1, timeframeScope: "ytd" },
+  { id: "GJ/2026/051", title: "Cyber Crime Forensic Lab Hardware Procurement", dept: "Home Dept.", pubDate: "04 Apr 2026", deadline: "30 Apr 2026", status: "Amended", cat: "IT", estimatedCost: "₹ 5,60,00,000", amendmentsCount: 2, timeframeScope: "ytd" },
+  { id: "GJ/2026/048", title: "FY 2026-27 Annual Road Maintenance Rate Contract", dept: "PWD", pubDate: "01 Apr 2026", deadline: "25 Apr 2026", status: "Corrigendum", cat: "Infrastructure", estimatedCost: "₹ 12,00,00,000", amendmentsCount: 1, timeframeScope: "ytd" }
+];
+
 function getTenders() {
   const stored = localStorage.getItem('appTendersCatalog');
   if (stored) {
@@ -119,29 +149,75 @@ function getTotalAmendmentsCount() {
   return count;
 }
 
-// Comprehensive System Counts Provider
-function getSystemCounts(rangeKey = null) {
+// Resolve active + historical tender list for a given timeframe key
+function getTendersForRange(rangeKey = '30d') {
   const user = getActiveUser();
-  let tenders = getTenders();
+  let activeTenders = getTenders();
+  let result = [];
+
+  if (!rangeKey || rangeKey === '30d') {
+    result = [...activeTenders];
+  } else if (rangeKey === 'today') {
+    result = activeTenders.filter(t => (t.pubDate || '').includes('Today') || (t.pubDate || '').includes('01 Nov 2026'));
+  } else if (rangeKey === '7d') {
+    result = activeTenders.filter(t => {
+      const d = t.pubDate || '';
+      return d.includes('Today') || d.includes('Nov 2026') || d.includes('31 Oct') || d.includes('30 Oct') || d.includes('28 Oct') || d.includes('26 Oct');
+    });
+  } else if (rangeKey === '90d') {
+    result = [...activeTenders, ...HISTORICAL_TENDERS_90D];
+  } else if (rangeKey === 'ytd') {
+    result = [...activeTenders, ...HISTORICAL_TENDERS_90D, ...HISTORICAL_TENDERS_FY_YTD];
+  } else {
+    result = [...activeTenders];
+  }
 
   // Role / Department filtering (Store owner / Dept officer principle)
   if (user && user.role !== 'ADMIN' && user.department) {
-    tenders = tenders.filter(t => t.dept === user.department);
+    result = result.filter(t => t.dept === user.department);
   }
+  return result;
+}
 
-  // Date range filtering
-  if (rangeKey && rangeKey !== '30d' && rangeKey !== 'ytd') {
-    if (rangeKey === 'today') {
-      tenders = tenders.filter(t => (t.pubDate || '').includes('Today') || (t.pubDate || '').includes('Nov 2026'));
-    } else if (rangeKey === '7d') {
-      tenders = tenders.slice(0, Math.ceil(tenders.length * 0.7));
-    }
-  }
-
+// Comprehensive System Counts Provider
+function getSystemCounts(rangeKey = null) {
+  const effectiveRange = rangeKey || '30d';
+  const tenders = getTendersForRange(effectiveRange);
   const totalTenders = tenders.length;
-  const totalAmendments = getTotalAmendmentsCount();
-  const pendingReviews = getPendingReviewCount();
-  const collectionErrors = getCollectionErrorCount();
+
+  let totalAmendments = 0;
+  if (!rangeKey || effectiveRange === '30d') {
+    totalAmendments = getTotalAmendmentsCount();
+  } else if (effectiveRange === 'today' || effectiveRange === '7d') {
+    totalAmendments = tenders.reduce((sum, t) => sum + (t.amendmentsCount || (t.status === 'Corrigendum' ? 1 : (t.status === 'Amended' ? 2 : 0))), 0);
+  } else if (effectiveRange === '90d') {
+    const hist90Amendments = HISTORICAL_TENDERS_90D.reduce((sum, t) => sum + (t.amendmentsCount || 0), 0);
+    totalAmendments = getTotalAmendmentsCount() + hist90Amendments;
+  } else if (effectiveRange === 'ytd') {
+    const hist90Amendments = HISTORICAL_TENDERS_90D.reduce((sum, t) => sum + (t.amendmentsCount || 0), 0);
+    const histYtdAmendments = HISTORICAL_TENDERS_FY_YTD.reduce((sum, t) => sum + (t.amendmentsCount || 0), 0);
+    totalAmendments = getTotalAmendmentsCount() + hist90Amendments + histYtdAmendments;
+  }
+
+  const basePending = getPendingReviewCount();
+  const baseErrors = getCollectionErrorCount();
+  let pendingReviews = basePending;
+  let collectionErrors = baseErrors;
+
+  if (effectiveRange === 'today') {
+    pendingReviews = basePending;
+    collectionErrors = Math.min(baseErrors, 1);
+  } else if (effectiveRange === '7d') {
+    pendingReviews = basePending;
+    collectionErrors = Math.min(baseErrors, 2);
+  } else if (effectiveRange === '90d') {
+    pendingReviews = basePending + 2;
+    collectionErrors = baseErrors + 2;
+  } else if (effectiveRange === 'ytd') {
+    pendingReviews = basePending + 5;
+    collectionErrors = baseErrors + 6;
+  }
+
   const notifications = getNotifications();
   const unreadNotifications = notifications.filter(n => !n.read).length;
 
@@ -191,18 +267,21 @@ function updateAllBadgesAndCounters() {
     unreadPill.innerText = `${counts.unreadNotifications} New`;
   }
 
-  // 3. Dashboard Stat Cards (if on dashboard)
+  // 3. Dashboard Stat Cards (respects selectedDateRange if on dashboard)
+  const activeRange = (typeof localStorage !== 'undefined' && localStorage.getItem('selectedDateRange')) || '30d';
+  const dashCounts = (activeRange && activeRange !== '30d') ? getSystemCounts(activeRange) : counts;
+
   const statTenders = document.getElementById('stat-total-tenders');
-  if (statTenders) statTenders.innerText = counts.totalTenders.toLocaleString();
+  if (statTenders) statTenders.innerText = dashCounts.totalTenders.toLocaleString();
 
   const statAmendments = document.getElementById('stat-total-amendments');
-  if (statAmendments) statAmendments.innerText = counts.totalAmendments.toLocaleString();
+  if (statAmendments) statAmendments.innerText = dashCounts.totalAmendments.toLocaleString();
 
   const statReviews = document.getElementById('stat-pending-reviews');
-  if (statReviews) statReviews.innerText = counts.pendingReviews.toLocaleString();
+  if (statReviews) statReviews.innerText = dashCounts.pendingReviews.toLocaleString();
 
   const statErrors = document.getElementById('stat-collection-errors');
-  if (statErrors) statErrors.innerText = counts.collectionErrors.toLocaleString();
+  if (statErrors) statErrors.innerText = dashCounts.collectionErrors.toLocaleString();
 }
 
 // shared.js - Centralized state and shared navigation logic
@@ -1104,7 +1183,7 @@ const DATE_RANGE_LABELS = {
   'ytd': 'FY 2026-27'
 };
 
-function selectDateRange(key) {
+function selectDateRange(key, silent = false) {
   const label = DATE_RANGE_LABELS[key] || 'Last 30 Days';
   localStorage.setItem('selectedDateRange', key);
   
@@ -1138,7 +1217,14 @@ function selectDateRange(key) {
   if (statReviews) statReviews.innerText = counts.pendingReviews.toLocaleString();
   if (statErrors) statErrors.innerText = counts.collectionErrors.toLocaleString();
 
-  showToast(`Dashboard updated for: ${label}`, 'info');
+  // Trigger full dashboard refresh (trends chart, table, trend pills, subtitle badge)
+  if (typeof window !== 'undefined' && typeof window.onDashboardDateRangeChanged === 'function') {
+    window.onDashboardDateRangeChanged(key, label, counts);
+  }
+
+  if (!silent) {
+    showToast(`Dashboard updated for: ${label} (${counts.totalTenders} tenders)`, 'info');
+  }
 }
 
 
@@ -1757,4 +1843,26 @@ function downloadDummySampleFile(docName, fileFormat, sampleType = 'boq') {
   if (window.showToast) {
     showToast(`Downloaded ${docName} (${fileFormat})`, 'success');
   }
+}
+
+
+// Canonical Analytics KPI Synchronization (used by analytics.html)
+function syncAnalyticsKPIs() {
+  const tenders = getTenders();
+  const totalTenders = tenders.length;
+  const totalCorrigenda = getTotalAmendmentsCount();
+  const zeroAmended = tenders.filter(t => (t.amendmentsCount || 0) === 0 && t.status !== 'Amended' && t.status !== 'Corrigendum').length;
+  const multiAmended = tenders.filter(t => (t.amendmentsCount || 0) >= 2 || t.status === 'Amended').length;
+  const recentAmended = tenders.filter(t => (t.amendmentsCount || 0) >= 1 || t.status === 'Amended' || t.status === 'Corrigendum').length;
+  const deadlineChanged = tenders.filter(t => t.status === 'Amended' || t.status === 'Corrigendum').length;
+
+  const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = val; };
+  setTxt('ana-kpi-corrigenda', totalCorrigenda);
+  setTxt('ana-sub-corrigenda', `Across ${totalTenders} active tenders`);
+  setTxt('ana-kpi-zero', zeroAmended);
+  setTxt('ana-sub-zero', `${totalTenders ? ((zeroAmended / totalTenders) * 100).toFixed(1) : '0.0'}% of tenders remain unamended`);
+  setTxt('ana-kpi-multi', multiAmended);
+  setTxt('ana-sub-multi', `${totalTenders ? ((multiAmended / totalTenders) * 100).toFixed(1) : '0.0'}% with 2+ corrigenda (high attention)`);
+  setTxt('ana-kpi-recent', recentAmended);
+  setTxt('ana-kpi-deadline', deadlineChanged);
 }

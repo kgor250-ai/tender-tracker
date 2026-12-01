@@ -331,7 +331,10 @@
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 class="text-2xl font-black text-slate-900 tracking-tight">Dashboard</h1>
-          <p class="text-xs text-slate-500 mt-0.5 font-medium">Overview of tender activity and system status</p>
+          <p class="text-xs text-slate-500 mt-0.5 font-medium flex flex-wrap items-center gap-2">
+            <span>Overview of tender activity and system status</span>
+            <span id="dashboard-timeframe-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200/80">Last 30 Days</span>
+          </p>
         </div>
         <div class="flex items-center gap-3">
           <!-- Interactive Date Range Dropdown (matches screenshot) -->
@@ -393,7 +396,7 @@
             </div>
             <div class="flex items-baseline justify-between mt-3">
               <span class="text-3xl font-black text-slate-900 tracking-tight" id="stat-total-tenders">1,248</span>
-              <span class="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full flex items-center gap-0.5">
+              <span id="stat-trend-tenders" class="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full flex items-center gap-0.5">
                 <i data-lucide="arrow-up" class="w-3 h-3"></i> 12%
               </span>
             </div>
@@ -418,7 +421,7 @@
             </div>
             <div class="flex items-baseline justify-between mt-3">
               <span class="text-3xl font-black text-slate-900 tracking-tight" id="stat-total-amendments">326</span>
-              <span class="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full flex items-center gap-0.5">
+              <span id="stat-trend-amendments" class="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full flex items-center gap-0.5">
                 <i data-lucide="arrow-up" class="w-3 h-3"></i> 18%
               </span>
             </div>
@@ -443,7 +446,7 @@
             </div>
             <div class="flex items-baseline justify-between mt-3">
               <span class="text-3xl font-black text-slate-900 tracking-tight" id="stat-pending-reviews">18</span>
-              <span class="text-xs font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full flex items-center gap-0.5">
+              <span id="stat-trend-reviews" class="text-xs font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full flex items-center gap-0.5">
                 <i data-lucide="arrow-down" class="w-3 h-3"></i> 5%
               </span>
             </div>
@@ -468,7 +471,7 @@
             </div>
             <div class="flex items-baseline justify-between mt-3">
               <span class="text-3xl font-black text-slate-900 tracking-tight" id="stat-collection-errors">3</span>
-              <span class="text-xs font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full flex items-center gap-0.5">
+              <span id="stat-trend-errors" class="text-xs font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full flex items-center gap-0.5">
                 <i data-lucide="arrow-down" class="w-3 h-3"></i> 40%
               </span>
             </div>
@@ -495,6 +498,7 @@
             <div class="flex items-center gap-2">
               <i data-lucide="bar-chart-2" class="w-4 h-4 text-blue-600"></i>
               <h2 class="text-sm font-extrabold text-slate-900">Tender & Amendment Trends</h2>
+              <span id="trends-range-pill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">Last 30 Days</span>
             </div>
             <a href="analytics.html" class="text-xs font-bold text-blue-600 hover:underline flex items-center gap-1">
               <span>View Details</span>
@@ -514,7 +518,7 @@
 
           <!-- Interactive SVG Line Chart (Exact curve from screenshot) -->
           <div class="h-56 w-full pt-1">
-            <svg class="w-full h-full overflow-visible" viewBox="0 0 650 210">
+            <svg id="dashboard-trends-svg" class="w-full h-full overflow-visible" viewBox="0 0 650 210">
               <!-- Grid Lines -->
               <line x1="45" y1="20" x2="630" y2="20" stroke="#f1f5f9" stroke-width="1.2" />
               <line x1="45" y1="70" x2="630" y2="70" stroke="#f1f5f9" stroke-width="1.2" />
@@ -678,6 +682,7 @@
             <div class="flex items-center gap-2">
               <i data-lucide="list" class="w-4 h-4 text-blue-600"></i>
               <h2 class="text-sm font-extrabold text-slate-900">Latest Tenders</h2>
+              <span id="latest-tenders-range-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200/70">10 items</span>
             </div>
 
             <!-- Filters -->
@@ -1061,8 +1066,13 @@
   <script>
     lucide.createIcons();
     initSharedNav('dashboard');
-    renderDashboardTable();
+    const initialRange = localStorage.getItem('selectedDateRange') || '30d';
     updateAllBadgesAndCounters();
+    if (typeof selectDateRange === 'function') {
+      selectDateRange(initialRange, true);
+    } else {
+      renderDashboardTable();
+    }
 
     // Ctrl + K shortcut to focus search
     document.addEventListener('keydown', (e) => {
@@ -1082,22 +1092,157 @@
     }
 
     
-    // Render Latest Tenders dynamically from centralized store
-    function renderDashboardTable() {
+    // Dynamic Dashboard Timeframe Handler
+    const TIMEFRAME_META = {
+      today: {
+        badge: 'Today (24 Hours)',
+        trends: { tenders: '+4%', tendersUp: true, amendments: '+6%', amendmentsUp: true, reviews: '0%', reviewsUp: false, errors: '-20%', errorsUp: false },
+        labels: ['06:00', '09:00', '12:00', '15:00', '18:00', '21:00'],
+        tendersSeries: [0, 1, 1, 1, 1, 1],
+        amendmentsSeries: [0, 0, 1, 2, 2, 2],
+        yMax: 4
+      },
+      '7d': {
+        badge: 'Last 7 Days (26 Oct - 01 Nov)',
+        trends: { tenders: '+8%', tendersUp: true, amendments: '+14%', amendmentsUp: true, reviews: '-3%', reviewsUp: false, errors: '-33%', errorsUp: false },
+        labels: ['26 Oct', '27 Oct', '28 Oct', '29 Oct', '30 Oct', '31 Oct', '01 Nov'],
+        tendersSeries: [1, 2, 3, 3, 4, 4, 5],
+        amendmentsSeries: [0, 1, 2, 2, 4, 5, 6],
+        yMax: 8
+      },
+      '30d': {
+        badge: 'Last 30 Days (18 Oct - 01 Nov)',
+        trends: { tenders: '12%', tendersUp: true, amendments: '18%', amendmentsUp: true, reviews: '5%', reviewsUp: false, errors: '40%', errorsUp: false },
+        labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4'],
+        tendersSeries: [3, 5, 8, 10],
+        amendmentsSeries: [2, 5, 8, 11],
+        yMax: 15
+      },
+      '90d': {
+        badge: 'Last 90 Days (Aug - Nov 2026)',
+        trends: { tenders: '+24%', tendersUp: true, amendments: '+29%', amendmentsUp: true, reviews: '+12%', reviewsUp: true, errors: '-18%', errorsUp: false },
+        labels: ['Aug W1', 'Aug W3', 'Sep W1', 'Sep W3', 'Oct W1', 'Oct W3', 'Nov W1'],
+        tendersSeries: [2, 4, 7, 9, 12, 15, 18],
+        amendmentsSeries: [3, 6, 8, 11, 14, 18, 22],
+        yMax: 25
+      },
+      'ytd': {
+        badge: 'FY 2026-27 YTD (Apr - Nov 2026)',
+        trends: { tenders: '+42%', tendersUp: true, amendments: '+54%', amendmentsUp: true, reviews: '+18%', reviewsUp: true, errors: '-25%', errorsUp: false },
+        labels: ['Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'],
+        tendersSeries: [4, 7, 11, 14, 17, 22, 28, 32],
+        amendmentsSeries: [5, 9, 14, 18, 23, 29, 36, 40],
+        yMax: 45
+      }
+    };
+
+    function renderDashboardTrendsChart(rangeKey = '30d') {
+      const svg = document.getElementById('dashboard-trends-svg');
+      if (!svg) return;
+      const meta = TIMEFRAME_META[rangeKey] || TIMEFRAME_META['30d'];
+      const labels = meta.labels;
+      const tData = meta.tendersSeries;
+      const aData = meta.amendmentsSeries;
+      const yMax = meta.yMax;
+
+      const xStart = 65;
+      const xEnd = 615;
+      const yTop = 20;
+      const yBottom = 170;
+      const stepX = labels.length > 1 ? (xEnd - xStart) / (labels.length - 1) : 0;
+
+      const toPoint = (val, idx) => {
+        const x = Math.round(xStart + idx * stepX);
+        const clamped = Math.max(0, Math.min(yMax, val));
+        const y = Math.round(yBottom - (clamped / yMax) * (yBottom - yTop));
+        return { x, y, val };
+      };
+
+      const buildSmoothPath = (pts) => {
+        if (pts.length === 0) return '';
+        let d = `M ${pts[0].x},${pts[0].y}`;
+        for (let i = 0; i < pts.length - 1; i++) {
+          const p0 = pts[i];
+          const p1 = pts[i + 1];
+          const cx = Math.round((p0.x + p1.x) / 2);
+          d += ` C ${cx},${p0.y} ${cx},${p1.y} ${p1.x},${p1.y}`;
+        }
+        return d;
+      };
+
+      const tPts = tData.map(toPoint);
+      const aPts = aData.map(toPoint);
+
+      const yTick1 = Math.round(yMax);
+      const yTick2 = Math.round((yMax * 2) / 3);
+      const yTick3 = Math.round(yMax / 3);
+
+      svg.innerHTML = `
+        <line x1="45" y1="20" x2="630" y2="20" stroke="#f1f5f9" stroke-width="1.2" />
+        <line x1="45" y1="70" x2="630" y2="70" stroke="#f1f5f9" stroke-width="1.2" />
+        <line x1="45" y1="120" x2="630" y2="120" stroke="#f1f5f9" stroke-width="1.2" />
+        <line x1="45" y1="170" x2="630" y2="170" stroke="#e2e8f0" stroke-width="1.2" />
+
+        <text x="35" y="24" text-anchor="end" fill="#94a3b8" font-size="10.5" font-weight="600" font-family="sans-serif">${yTick1}</text>
+        <text x="35" y="74" text-anchor="end" fill="#94a3b8" font-size="10.5" font-weight="600" font-family="sans-serif">${yTick2}</text>
+        <text x="35" y="124" text-anchor="end" fill="#94a3b8" font-size="10.5" font-weight="600" font-family="sans-serif">${yTick3}</text>
+        <text x="35" y="174" text-anchor="end" fill="#94a3b8" font-size="10.5" font-weight="600" font-family="sans-serif">0</text>
+
+        <path d="${buildSmoothPath(tPts)}" fill="none" stroke="#2563eb" stroke-width="3" stroke-linecap="round" />
+        ${tPts.map(p => `<circle cx="${p.x}" cy="${p.y}" r="4" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"><title>Tenders: ${p.val}</title></circle>`).join('')}
+
+        <path d="${buildSmoothPath(aPts)}" fill="none" stroke="#14b8a6" stroke-width="2.5" stroke-linecap="round" />
+        ${aPts.map(p => `<circle cx="${p.x}" cy="${p.y}" r="3.5" fill="#14b8a6" stroke="#ffffff" stroke-width="1.5"><title>Amendments: ${p.val}</title></circle>`).join('')}
+
+        <g fill="#94a3b8" font-size="10.5" font-weight="600" text-anchor="middle" font-family="sans-serif">
+          ${labels.map((lbl, idx) => `<text x="${Math.round(xStart + idx * stepX)}" y="195">${lbl}</text>`).join('')}
+        </g>
+      `;
+    }
+
+    window.onDashboardDateRangeChanged = function(key, label, counts) {
+      const meta = TIMEFRAME_META[key] || TIMEFRAME_META['30d'];
+      const badgeEl = document.getElementById('dashboard-timeframe-badge');
+      if (badgeEl) badgeEl.innerText = meta.badge;
+
+      const trendsPill = document.getElementById('trends-range-pill');
+      if (trendsPill) trendsPill.innerText = label;
+
+      const updateTrendEl = (id, text, isPositive) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const iconName = isPositive ? 'arrow-up' : 'arrow-down';
+        el.innerHTML = `<i data-lucide="${iconName}" class="w-3 h-3"></i> ${text}`;
+        if (id === 'stat-trend-tenders' || id === 'stat-trend-amendments') {
+          el.className = 'text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full flex items-center gap-0.5';
+        } else {
+          el.className = isPositive
+            ? 'text-xs font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full flex items-center gap-0.5'
+            : 'text-xs font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full flex items-center gap-0.5';
+        }
+      };
+
+      updateTrendEl('stat-trend-tenders', meta.trends.tenders, meta.trends.tendersUp);
+      updateTrendEl('stat-trend-amendments', meta.trends.amendments, meta.trends.amendmentsUp);
+      updateTrendEl('stat-trend-reviews', meta.trends.reviews, meta.trends.reviewsUp);
+      updateTrendEl('stat-trend-errors', meta.trends.errors, meta.trends.errorsUp);
+
+      renderDashboardTrendsChart(key);
+      renderDashboardTable(key);
+      if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
+    };
+
+    // Render Latest Tenders dynamically from centralized store (scoped to active timeframe)
+    function renderDashboardTable(rangeOverride = null) {
       const tbody = document.getElementById('latest-tenders-tbody');
       if (!tbody) return;
 
+      const activeRange = rangeOverride || localStorage.getItem('selectedDateRange') || '30d';
       const deptFilter = (document.getElementById('table-dept-filter') ? document.getElementById('table-dept-filter').value : 'ALL');
       const statusFilter = (document.getElementById('table-status-filter') ? document.getElementById('table-status-filter').value : 'ALL');
       const q = (document.getElementById('global-dashboard-search') ? document.getElementById('global-dashboard-search').value.toLowerCase().trim() : '');
 
-      const user = getActiveUser();
-      let tenders = getTenders();
-
-      // Role filtering (Store Owner / Department Officer scope)
-      if (user && user.role !== 'ADMIN' && user.department) {
-        tenders = tenders.filter(t => t.dept === user.department);
-      }
+      let tenders = (typeof getTendersForRange === 'function') ? getTendersForRange(activeRange) : getTenders();
 
       // Filter by department & status
       let filtered = tenders.filter(t => {
@@ -1107,13 +1252,32 @@
         return matchDept && matchStatus && matchQ;
       });
 
+      // For 90d and YTD, surface representative records from across the full period when unfiltered
+      let displayItems = filtered.slice(0, 5);
+      if (filtered.length > 5 && deptFilter === 'ALL' && statusFilter === 'ALL' && !q) {
+        if (activeRange === '90d') {
+          const hist90 = filtered.filter(t => t.timeframeScope === '90d');
+          displayItems = [...filtered.slice(0, 2), ...hist90.slice(0, 4)];
+        } else if (activeRange === 'ytd') {
+          const hist90 = filtered.filter(t => t.timeframeScope === '90d');
+          const histYtd = filtered.filter(t => t.timeframeScope === 'ytd');
+          displayItems = [...filtered.slice(0, 2), ...hist90.slice(0, 2), ...histYtd.slice(0, 2)];
+        }
+      }
+
+      const rangeLabel = (typeof DATE_RANGE_LABELS !== 'undefined' && DATE_RANGE_LABELS[activeRange]) ? DATE_RANGE_LABELS[activeRange] : 'Last 30 Days';
+      const countBadge = document.getElementById('latest-tenders-range-badge');
+      if (countBadge) {
+        countBadge.innerText = `Showing ${displayItems.length} of ${filtered.length} (${rangeLabel})`;
+      }
+
       tbody.innerHTML = '';
-      if (filtered.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" class="py-8 text-center text-slate-400 font-semibold">No matching tenders found in catalog.</td></tr>';
+      if (displayItems.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" class="py-8 text-center text-slate-400 font-semibold">No matching tenders found for this timeframe.</td></tr>';
         return;
       }
 
-      filtered.slice(0, 5).forEach((t, idx) => {
+      displayItems.forEach((t, idx) => {
         const tr = document.createElement('tr');
         tr.className = "hover:bg-slate-50/80 transition-colors tender-row";
         tr.setAttribute('data-dept', t.dept);
