@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <script>
+    // Prevent ALL browser alert/confirm popups immediately
+    window.alert = function(msg) { if(window.showToast) showToast(msg,'info'); else console.info('[alert]', msg); };
+    window.confirm = function(msg) { return true; };
+  </script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Real PDF Tender Comparison - Tender Corrigendum Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Real PDF Extraction (PDF.js), OCR (Tesseract.js), Excel (SheetJS), PDF Export (html2pdf) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script>
+    if (window.pdfjsLib) {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    .font-mono { font-family: 'JetBrains Mono', monospace; }
+    .bg-sidebar { background-color: #0b192c; }
+    aside.fixed-sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 16rem;
+      height: 100vh;
+      overflow-y: auto;
+      z-index: 50;
+    }
+    .main-with-sidebar {
+      margin-left: 16rem;
+      width: calc(100% - 16rem);
+      min-width: 0;
+      min-height: 100vh;
+      overflow-y: auto;
+    }
+    @media (max-width: 768px) {
+      aside.fixed-sidebar {
+        position: static;
+        width: 100%;
+        height: auto;
+      }
+      .main-with-sidebar {
+        margin-left: 0;
+        width: 100%;
+      }
+    }
+    .change-focus-ring {
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.35);
+      border-color: #2563eb !important;
+    }
+  </style>
+</head>
+
+<body class="bg-slate-50 text-slate-800 antialiased flex flex-col md:flex-row min-h-screen">
+
+  <!-- ========================================================================= -->
+  <!-- SIDEBAR -->
+  <!-- ========================================================================= -->
+  <aside class="w-64 bg-sidebar fixed-sidebar text-white flex flex-col justify-between shrink-0 border-r border-slate-800 select-none">
+    <div>
+      <a href="dashboard.html" class="p-5 flex items-center gap-3 border-b border-slate-800/80 hover:bg-slate-800/30 transition-colors block">
+        <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-md shadow-blue-500/20 shrink-0">
+          <i data-lucide="scale" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-sm font-bold tracking-tight text-white leading-tight">Tender Corrigendum &<br>Amendment Tracker</h1>
+        </div>
+      </a>
+
+      <nav class="p-3 space-y-1 text-xs font-semibold">
+        <a href="dashboard.html" data-page="dashboard"
+          class="sidebar-link flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800 transition-all">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+          <span>Dashboard</span>
+        </a>
+
+        <a href="tenders.html" data-page="tenders"
+          class="sidebar-link flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800 transition-all">
+          <i data-lucide="file-text" class="w-4 h-4"></i>
+          <span>Tenders</span>
+        </a>
+
+        <a href="versions.html" data-page="versions"
+          class="sidebar-link flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800 transition-all">
+          <div class="flex items-center gap-3">
+            <i data-lucide="git-branch" class="w-4 h-4"></i>
+            <span>Version History</span>
+          </div>
+        </a>
+
+        <a href="pdf-comparison.html" data-page="pdf-comparison"
+          class="sidebar-link flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-blue-600 text-white font-bold transition-all shadow-md shadow-blue-600/25">
+          <i data-lucide="file-search" class="w-4 h-4"></i>
+          <span>PDF Comparison</span>
+        </a>
+
+        <a href="cancellations.html" data-page="cancellations"
+          class="sidebar-link flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800 transition-all">
+          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          <span>Cancellation &amp; Re-Tender</span>
+        </a>
+
+        <a href="notifications.html" data-page="notifications"
+          class="sidebar-link flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800 transition-all">
+          <div class="flex items-center gap-3">
+            <i data-lucide="bell" class="w-4 h-4"></i>
+            <span>Notifications</span>
+          </div>
+          <span id="nav-badge-notif-sidebar" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500 text-white notif-badge-pill">4</span>
+        </a>
+
+        <a href="deadlines.html" data-page="deadlines"
+          class="sidebar-link flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800 transition-all">
+          <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+          <span>Upcoming Deadlines</span>
+        </a>
+
+        <a href="review.html" data-page="review"
+          class="sidebar-link flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800 transition-all">
+          <div class="flex items-center gap-3">
+            <i data-lucide="check-square" class="w-4 h-4"></i>
+            <span>Review Queue</span>
+          </div>
+          <span id="nav-badge-review-sidebar" class="review-badge-pill px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500 text-white">0</span>
+        </a>
+
+        <a href="sources.html" data-page="sources"
+          class="sidebar-link flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800 transition-all">
+          <i data-lucide="globe" class="w-4 h-4"></i>
+          <span>Sources</span>
+        </a>
+
+        <a href="collection-monitor.html" data-page="collection"
+          class="sidebar-link flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800 transition-all">
+          <i data-lucide="activity" class="w-4 h-4"></i>
+          <span>Collection Monitor</span>
+        </a>
+
+        <a href="analytics.html" data-page="analytics"
+          class="sidebar-link flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800 transition-all">
+          <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+          <span>Analytics & Reports</span>
+        </a>
+
+        <div class="pt-5 pb-1 px-3.5 text-[10px] uppercase font-bold tracking-wider text-slate-500">
+          Administration
+        </div>
+
+        <a href="users.html" data-page="users"
+          class="sidebar-link flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800 transition-all">
+          <i data-lucide="users" class="w-4 h-4"></i>
+          <span>Users & Roles</span>
+        </a>
+
+        <a href="audit-logs.html" data-page="audit"
+          class="sidebar-link flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800 transition-all">
+          <i data-lucide="shield-alert" class="w-4 h-4"></i>
+          <span>Audit Logs</span>
+        </a>
+
+        <a href="settings.html" data-page="settings"
+          class="sidebar-link flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800 transition-all">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+          <span>Settings</span>
+        </a>
+      </nav>
+    </div>
+
+    <div class="p-4 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400">
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+        <span class="font-medium">PDF Engine Active</span>
+      </div>
+      <span class="font-mono text-slate-500">v2.0</span>
+    </div>
+  </aside>
+
+  <!-- ========================================================================= -->
+  <!-- MAIN CONTENT WRAPPER -->
+  <!-- ========================================================================= -->
+  <div class="flex-1 flex flex-col main-with-sidebar min-w-0">
+
+    <!-- TOP HEADER -->
+    <header class="h-16 bg-white border-b border-slate-200 px-6 flex items-center justify-between gap-4 sticky top-0 z-40">
+      <div class="flex items-center gap-4 flex-1 max-w-xl">
+        <div class="relative w-full">
+          <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+            <i data-lucide="search" class="w-4 h-4"></i>
+          </span>
+          <input type="text" id="global-pdf-search" oninput="syncSearchInputs(this.value)" placeholder="Search clauses, keywords, page numbers in extracted PDFs..."
+            class="w-full pl-10 pr-4 py-2 bg-slate-50 rounded-xl border border-slate-200 focus:bg-white focus:ring-2 focus:ring-blue-500 text-xs font-semibold text-slate-800 outline-none transition-all">
+        </div>
+      </div>
+
+      <div class="flex items-center gap-4">
+        <!-- Notification Bell -->
+        <div class="relative">
+          <button id="notification-bell-btn" onclick="toggleDropdown('notification-dropdown-menu')" class="relative p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition-colors" title="Notifications">
+            <i data-lucide="bell" class="w-5 h-5"></i>
+            <span id="notification-badge" class="absolute top-1.5 right-1.5 w-4 h-4 bg-rose-500 text-white rounded-full text-[9px] font-bold flex items-center justify-center animate-pulse">3</span>
+          </button>
+          <div id="notification-dropdown-menu" class="hidden absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-slate-200 z-50 overflow-hidden text-xs">
+            <div class="px-4 py-3 bg-slate-50/80 border-b border-slate-100 flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="font-bold text-slate-800 text-sm">Notifications</span>
+                <span id="unread-count-pill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">3 New</span>
+              </div>
+              <button onclick="markAllNotificationsAsRead()" class="text-[11px] font-bold text-blue-600 hover:underline">Mark all read</button>
+            </div>
+            <div class="divide-y divide-slate-100 max-h-80 overflow-y-auto" id="notification-items-container"></div>
+          </div>
+        </div>
+
+        <!-- User Menu -->
+        <div class="relative">
+          <button id="user-menu-btn" onclick="toggleDropdown('user-dropdown-menu')" class="flex items-center gap-2.5 p-1.5 pr-3 rounded-xl border border-slate-200 hover:border-slate-300 hover:bg-slate-50 transition-all">
+            <div class="w-8 h-8 rounded-lg bg-blue-600 text-white font-bold flex items-center justify-center text-xs shadow-xs" id="nav-user-avatar">A</div>
+            <div class="text-left hidden sm:block">
+              <span class="text-xs font-bold text-slate-800 block leading-tight" id="nav-user-name">Admin Officer</span>
+              <span class="text-[10px] font-semibold text-blue-600 block uppercase" id="nav-user-role">ADMIN</span>
+            </div>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400"></i>
+          </button>
+          <div id="user-dropdown-menu" class="hidden absolute right-0 mt-2 w-64 bg-white rounded-2xl shadow-xl border border-slate-200 p-2 z-50 text-xs space-y-1">
+            <div class="px-3 py-2 border-b border-slate-100">
+              <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Role Simulation</span>
+              <p class="font-bold text-slate-800">Switch Permission Level</p>
+            </div>
+            <button onclick="switchRole('ADMIN')" class="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-50 flex items-center justify-between font-medium">
+              <span>👑 Admin (Full)</span>
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-purple-100 text-purple-800">Admin</span>
+            </button>
+            <button onclick="switchRole('OPERATOR')" class="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-50 flex items-center justify-between font-medium">
+              <span>👷 Tender Operator</span>
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">Operator</span>
+            </button>
+            <button onclick="switchRole('VIEWER')" class="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-50 flex items-center justify-between font-medium">
+              <span>👁️ Viewer (Read Only)</span>
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-800">Viewer</span>
+            </button>
+            <div class="border-t border-slate-100 pt-1">
+              <a href="login.html" class="w-full text-left px-3 py-2 text-rose-600 hover:bg-rose-50 rounded-lg font-bold flex items-center gap-2">
+                <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Sign Out
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN BODY -->
+    <main class="p-4 sm:p-6 md:p-8 space-y-6 max-w-7xl w-full mx-auto">
+
+      <!-- BREADCRUMB & PAGE HEADER -->
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2 text-xs font-semibold text-slate-500 mb-1">
+            <a href="versions.html" class="hover:text-blue-600">Version History</a>
+            <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-400"></i>
+            <span class="text-slate-800 font-bold">Real PDF Tender Comparison</span>
+          </div>
+          <h1 class="text-2xl font-black text-slate-900 tracking-tight">Real PDF Corrigendum &amp; Clause Comparison</h1>
+          <p class="text-xs text-slate-500 mt-0.5">Upload your actual Original Tender PDF and Amended Tender PDF for live multi-page text extraction, OCR fallback, and clause-level diff inspection.</p>
+        </div>
+
+        <div id="export-actions-bar" class="flex flex-wrap items-center gap-2.5 opacity-50 pointer-events-none transition-opacity">
+          <button onclick="downloadComparisonExcel()" id="btn-export-excel"
+            class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-2">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+            <span>Download Excel Report (.xlsx)</span>
+          </button>
+
+          <button onclick="downloadComparisonPDF()" id="btn-export-pdf"
+            class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-blue-500/20 flex items-center gap-2">
+            <i data-lucide="file-down" class="w-4 h-4"></i>
+            <span>Download PDF Report (.pdf)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- MODULE 4 SUB-NAVIGATION TABS -->
+      <div class="flex items-center gap-2 border-b border-slate-200 text-xs font-bold text-slate-500 overflow-x-auto">
+        <a href="versions.html" class="px-4 py-2.5 hover:text-slate-900 flex items-center gap-1.5 transition-colors whitespace-nowrap">
+          <i data-lucide="history" class="w-4 h-4"></i>
+          <span>1. Tender Version History</span>
+        </a>
+        <a href="version-details.html" class="px-4 py-2.5 hover:text-slate-900 flex items-center gap-1.5 transition-colors whitespace-nowrap">
+          <i data-lucide="layers" class="w-4 h-4"></i>
+          <span>2. Version Details</span>
+        </a>
+        <a href="compare-versions.html" class="px-4 py-2.5 hover:text-slate-900 flex items-center gap-1.5 transition-colors whitespace-nowrap">
+          <i data-lucide="git-compare" class="w-4 h-4"></i>
+          <span>3. Compare Two Versions</span>
+        </a>
+        <a href="document-comparison.html" class="px-4 py-2.5 hover:text-slate-900 flex items-center gap-1.5 transition-colors whitespace-nowrap">
+          <i data-lucide="file-diff" class="w-4 h-4"></i>
+          <span>4. Document Change Comparison</span>
+        </a>
+        <a href="pdf-comparison.html" class="px-4 py-2.5 border-b-2 border-blue-600 text-blue-600 flex items-center gap-1.5 whitespace-nowrap font-extrabold">
+          <i data-lucide="file-search" class="w-4 h-4"></i>
+          <span>5. Real PDF Comparison</span>
+        </a>
+        <a href="latest-tender.html" class="px-4 py-2.5 hover:text-slate-900 flex items-center gap-1.5 transition-colors whitespace-nowrap">
+          <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+          <span>6. Latest Master</span>
+        </a>
+      </div>
+
+      <!-- ========================================================================= -->
+      <!-- SECTION 1: TWO SEPARATE PDF UPLOAD PANELS (ORIGINAL VS AMENDED) -->
+      <!-- ========================================================================= -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        <!-- PANEL A: ORIGINAL TENDER PDF -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden flex flex-col">
+          <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <span class="w-7 h-7 rounded-lg bg-slate-900 text-white text-xs font-extrabold flex items-center justify-center">A</span>
+              <div>
+                <h2 class="text-sm font-extrabold text-slate-900">Original Tender PDF</h2>
+                <p class="text-[11px] text-slate-500">Base Notice Inviting Tender / Bid Document</p>
+              </div>
+            </div>
+            <label class="flex items-center gap-1.5 text-[11px] font-bold text-slate-600 cursor-pointer" title="Use Tesseract OCR even if native text exists">
+              <input type="checkbox" id="orig-force-ocr" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+              <span>Force OCR</span>
+            </label>
+          </div>
+
+          <div class="p-5 flex-1 flex flex-col justify-between space-y-4">
+            <input type="file" id="orig-pdf-input" accept="application/pdf,.pdf" class="hidden" onchange="handlePdfSelected('orig', this.files[0])">
+
+            <!-- Empty Dropzone -->
+            <div id="orig-dropzone"
+              onclick="document.getElementById('orig-pdf-input').click()"
+              ondragover="handleDragOver(event, 'orig-dropzone')"
+              ondragleave="handleDragLeave(event, 'orig-dropzone')"
+              ondrop="handleDrop(event, 'orig')"
+              class="border-2 border-dashed border-slate-300 hover:border-blue-500 rounded-2xl p-8 text-center bg-slate-50/70 hover:bg-blue-50/30 transition-all cursor-pointer space-y-2.5">
+              <div class="w-12 h-12 rounded-2xl bg-blue-100 text-blue-600 flex items-center justify-center mx-auto">
+                <i data-lucide="file-up" class="w-6 h-6"></i>
+              </div>
+              <p class="text-sm font-extrabold text-slate-800">Drop Original Tender PDF here or click to upload</p>
+              <p class="text-xs text-slate-500">Supports multi-page PDFs &amp; scanned/image PDFs (automatic OCR fallback)</p>
+              <span class="inline-block px-3 py-1 rounded-full text-[11px] font-bold bg-white border border-slate-200 text-slate-700 shadow-2xs">Select Original .PDF</span>
+            </div>
+
+            <!-- Uploaded File Info + Interactive Canvas Preview -->
+            <div id="orig-uploaded-box" class="hidden space-y-3">
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-9 h-9 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center font-extrabold text-[10px] shrink-0">PDF</div>
+                  <div class="min-w-0">
+                    <p id="orig-file-name" class="font-extrabold text-slate-900 truncate max-w-[230px]">filename.pdf</p>
+                    <p class="text-[11px] text-slate-500 font-mono">
+                      <span id="orig-file-size">0 KB</span> &bull; <span id="orig-file-pages">Loading pages...</span>
+                    </p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button onclick="document.getElementById('orig-pdf-input').click()"
+                    class="px-2.5 py-1.5 bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 rounded-lg font-bold text-[11px] flex items-center gap-1">
+                    <i data-lucide="refresh-cw" class="w-3 h-3"></i> Replace
+                  </button>
+                  <button onclick="removeUploadedPdf('orig')"
+                    class="px-2.5 py-1.5 bg-rose-50 border border-rose-200 hover:bg-rose-100 text-rose-700 rounded-lg font-bold text-[11px] flex items-center gap-1">
+                    <i data-lucide="trash-2" class="w-3 h-3"></i> Remove
+                  </button>
+                </div>
+              </div>
+
+              <!-- Live Multi-page Canvas Preview -->
+              <div class="border border-slate-200 rounded-xl overflow-hidden bg-slate-100">
+                <div class="px-3 py-2 bg-white border-b border-slate-200 flex items-center justify-between text-[11px]">
+                  <span class="font-bold text-slate-700 flex items-center gap-1.5">
+                    <i data-lucide="eye" class="w-3.5 h-3.5 text-blue-600"></i>
+                    Original PDF Preview
+                  </span>
+                  <div class="flex items-center gap-1.5">
+                    <button onclick="changePreviewPage('orig', -1)" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">&larr;</button>
+                    <span id="orig-preview-page-label" class="font-mono font-bold text-slate-600 px-1">Page 1 / 1</span>
+                    <button onclick="changePreviewPage('orig', 1)" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">&rarr;</button>
+                  </div>
+                </div>
+                <div class="p-2 flex justify-center max-h-64 overflow-y-auto bg-slate-200/70">
+                  <canvas id="orig-preview-canvas" class="shadow-md rounded bg-white max-w-full"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PANEL B: AMENDED TENDER PDF -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden flex flex-col">
+          <div class="px-5 py-3.5 bg-blue-50/70 border-b border-blue-200 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <span class="w-7 h-7 rounded-lg bg-blue-600 text-white text-xs font-extrabold flex items-center justify-center">B</span>
+              <div>
+                <h2 class="text-sm font-extrabold text-slate-900">Amended / Corrigendum Tender PDF</h2>
+                <p class="text-[11px] text-slate-500">Revised Tender Document or Corrigendum Release</p>
+              </div>
+            </div>
+            <label class="flex items-center gap-1.5 text-[11px] font-bold text-slate-600 cursor-pointer" title="Use Tesseract OCR even if native text exists">
+              <input type="checkbox" id="amend-force-ocr" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+              <span>Force OCR</span>
+            </label>
+          </div>
+
+          <div class="p-5 flex-1 flex flex-col justify-between space-y-4">
+            <input type="file" id="amend-pdf-input" accept="application/pdf,.pdf" class="hidden" onchange="handlePdfSelected('amend', this.files[0])">
+
+            <!-- Empty Dropzone -->
+            <div id="amend-dropzone"
+              onclick="document.getElementById('amend-pdf-input').click()"
+              ondragover="handleDragOver(event, 'amend-dropzone')"
+              ondragleave="handleDragLeave(event, 'amend-dropzone')"
+              ondrop="handleDrop(event, 'amend')"
+              class="border-2 border-dashed border-blue-300 hover:border-blue-600 rounded-2xl p-8 text-center bg-blue-50/30 hover:bg-blue-50/60 transition-all cursor-pointer space-y-2.5">
+              <div class="w-12 h-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center mx-auto shadow-sm">
+                <i data-lucide="file-plus-2" class="w-6 h-6"></i>
+              </div>
+              <p class="text-sm font-extrabold text-slate-800">Drop Amended Tender PDF here or click to upload</p>
+              <p class="text-xs text-slate-500">Supports multi-page PDFs &amp; scanned/image PDFs (automatic OCR fallback)</p>
+              <span class="inline-block px-3 py-1 rounded-full text-[11px] font-bold bg-white border border-blue-200 text-blue-700 shadow-2xs">Select Amended .PDF</span>
+            </div>
+
+            <!-- Uploaded File Info + Interactive Canvas Preview -->
+            <div id="amend-uploaded-box" class="hidden space-y-3">
+              <div class="p-3.5 rounded-xl bg-blue-50/40 border border-blue-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center font-extrabold text-[10px] shrink-0">PDF</div>
+                  <div class="min-w-0">
+                    <p id="amend-file-name" class="font-extrabold text-slate-900 truncate max-w-[230px]">amended.pdf</p>
+                    <p class="text-[11px] text-slate-500 font-mono">
+                      <span id="amend-file-size">0 KB</span> &bull; <span id="amend-file-pages">Loading pages...</span>
+                    </p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button onclick="document.getElementById('amend-pdf-input').click()"
+                    class="px-2.5 py-1.5 bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 rounded-lg font-bold text-[11px] flex items-center gap-1">
+                    <i data-lucide="refresh-cw" class="w-3 h-3"></i> Replace
+                  </button>
+                  <button onclick="removeUploadedPdf('amend')"
+                    class="px-2.5 py-1.5 bg-rose-50 border border-rose-200 hover:bg-rose-100 text-rose-700 rounded-lg font-bold text-[11px] flex items-center gap-1">
+                    <i data-lucide="trash-2" class="w-3 h-3"></i> Remove
+                  </button>
+                </div>
+              </div>
+
+              <!-- Live Multi-page Canvas Preview -->
+              <div class="border border-blue-200 rounded-xl overflow-hidden bg-slate-100">
+                <div class="px-3 py-2 bg-white border-b border-blue-100 flex items-center justify-between text-[11px]">
+                  <span class="font-bold text-slate-700 flex items-center gap-1.5">
+                    <i data-lucide="eye" class="w-3.5 h-3.5 text-blue-600"></i>
+                    Amended PDF Preview
+                  </span>
+                  <div class="flex items-center gap-1.5">
+                    <button onclick="changePreviewPage('amend', -1)" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">&larr;</button>
+                    <span id="amend-preview-page-label" class="font-mono font-bold text-slate-600 px-1">Page 1 / 1</span>
+                    <button onclick="changePreviewPage('amend', 1)" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">&rarr;</button>
+                  </div>
+                </div>
+                <div class="p-2 flex justify-center max-h-64 overflow-y-auto bg-slate-200/70">
+                  <canvas id="amend-preview-canvas" class="shadow-md rounded bg-white max-w-full"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- COMPARE ACTION BAR & PROCESSING PROGRESS -->
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="text-xs text-slate-600 flex items-center gap-2">
+            <i data-lucide="cpu" class="w-4 h-4 text-blue-600 shrink-0"></i>
+            <span id="engine-status-text">Upload both <strong>Original Tender PDF</strong> and <strong>Amended Tender PDF</strong> to extract text &amp; compare clauses.</span>
+          </div>
+
+          <div class="flex items-center gap-2.5">
+            <button onclick="resetAllComparison()" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-colors">
+              Clear All
+            </button>
+            <button id="btn-run-comparison" onclick="runRealPdfComparison()" disabled
+              class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white rounded-xl text-xs font-extrabold transition-all shadow-md shadow-blue-500/20 flex items-center gap-2">
+              <i data-lucide="git-compare" class="w-4 h-4"></i>
+              <span>Extract &amp; Compare PDFs</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Extraction Progress Bar -->
+        <div id="extraction-progress-wrap" class="hidden space-y-1.5 pt-1">
+          <div class="flex items-center justify-between text-[11px] font-bold">
+            <span id="extraction-progress-label" class="text-blue-700">Initializing PDF extraction...</span>
+            <span id="extraction-progress-pct" class="font-mono text-slate-700">0%</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+            <div id="extraction-progress-bar" class="h-full bg-blue-600 rounded-full transition-all duration-200" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Extraction / Validation Error Alert -->
+        <div id="extraction-error-box" class="hidden p-3.5 rounded-xl bg-rose-50 border border-rose-300 text-rose-900 text-xs flex items-start gap-2.5">
+          <i data-lucide="alert-octagon" class="w-4 h-4 text-rose-600 shrink-0 mt-0.5"></i>
+          <div>
+            <p class="font-extrabold">PDF Processing Error</p>
+            <p id="extraction-error-msg" class="text-rose-700 mt-0.5"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========================================================================= -->
+      <!-- RESULTS CONTAINER (Shown ONLY after real comparison completes) -->
+      <!-- ========================================================================= -->
+      <div id="comparison-results-section" class="hidden space-y-6">
+
+        <!-- NO DIFFERENCES BANNER (If identical) -->
+        <div id="no-differences-banner" class="hidden p-5 rounded-2xl bg-emerald-50 border border-emerald-300 text-emerald-900 flex items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+              <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 class="text-sm font-extrabold">No Substantive Changes Detected</h3>
+              <p class="text-xs text-emerald-800 mt-0.5">All extracted clauses, tables, and paragraphs in the Original and Amended PDFs match identically (formatting differences normalized).</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 5: COMPARISON SUMMARY DASHBOARD -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+            <span class="text-[10px] font-bold text-slate-400 uppercase block">Orig Pages</span>
+            <span id="sum-orig-pages" class="text-2xl font-black text-slate-900 mt-1 block">0</span>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+            <span class="text-[10px] font-bold text-slate-400 uppercase block">Amended Pages</span>
+            <span id="sum-amend-pages" class="text-2xl font-black text-slate-900 mt-1 block">0</span>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+            <span class="text-[10px] font-bold text-slate-400 uppercase block">Total Clauses</span>
+            <span id="sum-total-clauses" class="text-2xl font-black text-blue-700 mt-1 block">0</span>
+          </div>
+          <div onclick="setChangeFilter('ADDED')" class="bg-emerald-50/60 p-4 rounded-2xl border border-emerald-200 shadow-xs cursor-pointer hover:border-emerald-400 transition-all">
+            <span class="text-[10px] font-bold text-emerald-800 uppercase block">Added</span>
+            <span id="sum-added" class="text-2xl font-black text-emerald-700 mt-1 block">0</span>
+          </div>
+          <div onclick="setChangeFilter('REMOVED')" class="bg-rose-50/60 p-4 rounded-2xl border border-rose-200 shadow-xs cursor-pointer hover:border-rose-400 transition-all">
+            <span class="text-[10px] font-bold text-rose-800 uppercase block">Removed</span>
+            <span id="sum-removed" class="text-2xl font-black text-rose-700 mt-1 block">0</span>
+          </div>
+          <div onclick="setChangeFilter('MODIFIED')" class="bg-amber-50/60 p-4 rounded-2xl border border-amber-200 shadow-xs cursor-pointer hover:border-amber-400 transition-all">
+            <span class="text-[10px] font-bold text-amber-800 uppercase block">Modified</span>
+            <span id="sum-modified" class="text-2xl font-black text-amber-700 mt-1 block">0</span>
+          </div>
+          <div onclick="setChangeFilter('UNCHANGED')" class="bg-slate-50 p-4 rounded-2xl border border-slate-200 shadow-xs cursor-pointer hover:border-slate-400 transition-all">
+            <span class="text-[10px] font-bold text-slate-500 uppercase block">Unchanged</span>
+            <span id="sum-unchanged" class="text-2xl font-black text-slate-700 mt-1 block">0</span>
+          </div>
+        </div>
+
+        <!-- VISUAL SUMMARY CHART BAR -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="font-extrabold text-slate-800 flex items-center gap-1.5">
+              <i data-lucide="bar-chart-3" class="w-4 h-4 text-blue-600"></i>
+              Clause Change Distribution (Calculated from Actual PDF Content)
+            </span>
+            <div class="flex flex-wrap items-center gap-3 text-[11px] font-bold">
+              <span class="flex items-center gap-1 text-emerald-700"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Added</span>
+              <span class="flex items-center gap-1 text-rose-700"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Removed</span>
+              <span class="flex items-center gap-1 text-amber-700"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> Modified</span>
+              <span class="flex items-center gap-1 text-slate-600"><span class="w-2.5 h-2.5 rounded-full bg-slate-300"></span> Unchanged</span>
+            </div>
+          </div>
+          <div id="summary-visual-bar" class="w-full h-3.5 rounded-full bg-slate-100 overflow-hidden flex"></div>
+        </div>
+
+        <!-- SECTION 6: CHANGE FILTERING, SEARCH & CHANGE NAVIGATOR -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs">
+          <div class="flex flex-wrap items-center gap-1.5 font-bold">
+            <button id="flt-ALL_CHANGES" onclick="setChangeFilter('ALL_CHANGES')" class="px-3 py-1.5 rounded-xl bg-blue-600 text-white shadow-2xs transition-all">All Changes</button>
+            <button id="flt-ADDED" onclick="setChangeFilter('ADDED')" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 hover:bg-emerald-50 hover:text-emerald-800 transition-all">Added Only</button>
+            <button id="flt-REMOVED" onclick="setChangeFilter('REMOVED')" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 hover:bg-rose-50 hover:text-rose-800 transition-all">Removed Only</button>
+            <button id="flt-MODIFIED" onclick="setChangeFilter('MODIFIED')" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 hover:bg-amber-50 hover:text-amber-800 transition-all">Modified Only</button>
+            <button id="flt-UNCHANGED" onclick="setChangeFilter('UNCHANGED')" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all">Unchanged</button>
+            <button id="flt-ALL" onclick="setChangeFilter('ALL')" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all">Full Document</button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="relative min-w-[200px] flex-1 sm:flex-initial">
+              <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5"></i>
+              <input type="text" id="clause-search-input" oninput="renderComparisonRows()" placeholder="Filter clauses or keyword..."
+                class="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 text-xs font-semibold outline-none">
+            </div>
+
+            <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
+              <button onclick="navigateChange(-1)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-50 font-bold text-slate-700 shadow-2xs" title="Previous Change">&uarr; Prev</button>
+              <span id="change-nav-counter" class="px-2 font-mono font-bold text-slate-700 text-[11px]">0 / 0</span>
+              <button onclick="navigateChange(1)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-50 font-bold text-slate-700 shadow-2xs" title="Next Change">Next &darr;</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 4: SIDE-BY-SIDE SYNCHRONIZED COMPARISON INTERFACE -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+          <div class="grid grid-cols-1 md:grid-cols-12 bg-slate-100/80 border-b border-slate-200 text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
+            <div class="md:col-span-2 px-4 py-3 border-b md:border-b-0 md:border-r border-slate-200">Clause &amp; Change Type</div>
+            <div class="md:col-span-5 px-4 py-3 border-b md:border-b-0 md:border-r border-slate-200 flex items-center justify-between">
+              <span>Left Panel: Original Tender</span>
+              <span id="hdr-orig-name" class="font-mono text-[10px] text-slate-500 truncate max-w-[160px]"></span>
+            </div>
+            <div class="md:col-span-5 px-4 py-3 flex items-center justify-between">
+              <span>Right Panel: Amended Tender</span>
+              <span id="hdr-amend-name" class="font-mono text-[10px] text-blue-600 truncate max-w-[160px]"></span>
+            </div>
+          </div>
+
+          <div id="comparison-rows-container" class="divide-y divide-slate-200">
+            <!-- Dynamically populated side-by-side rows -->
+          </div>
+        </div>
+
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Hidden Offscreen Container for Clean Unicode PDF Report Generation -->
+  <div id="pdf-export-staging" class="hidden"></div>
+
+  <script src="shared.js"></script>
+  <script src="pdf-comparison-engine.js"></script>
+  <script>
+    const state = {
+      orig: { file: null, buffer: null, parsed: null, previewPage: 1 },
+      amend: { file: null, buffer: null, parsed: null, previewPage: 1 },
+      comparison: null,
+      activeFilter: 'ALL_CHANGES',
+      activeChangeNavIdx: -1
+    };
+    window.pdfCompareState = state;
+
+    function formatFileSize(bytes) {
+      if (!bytes && bytes !== 0) return '0 B';
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    }
+
+    function handleDragOver(e, zoneId) {
+      e.preventDefault();
+      const el = document.getElementById(zoneId);
+      if (el) el.classList.add('border-blue-600', 'bg-blue-50/50');
+    }
+
+    function handleDragLeave(e, zoneId) {
+      const el = document.getElementById(zoneId);
+      if (el) el.classList.remove('border-blue-600', 'bg-blue-50/50');
+    }
+
+    function handleDrop(e, side) {
+      e.preventDefault();
+      handleDragLeave(e, side + '-dropzone');
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+        handlePdfSelected(side, e.dataTransfer.files[0]);
+      }
+    }
+
+    async function handlePdfSelected(side, file) {
+      if (!file) return;
+      hideError();
+
+      const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+      if (!isPdf) {
+        showError(`"${file.name}" is not a valid PDF file. Please upload a .pdf document.`);
+        return;
+      }
+
+      try {
+        const buffer = await file.arrayBuffer();
+        state[side].file = file;
+        state[side].buffer = buffer;
+        state[side].parsed = null;
+        state[side].previewPage = 1;
+
+        document.getElementById(side + '-dropzone').classList.add('hidden');
+        document.getElementById(side + '-uploaded-box').classList.remove('hidden');
+        document.getElementById(side + '-file-name').innerText = file.name;
+        document.getElementById(side + '-file-size').innerText = formatFileSize(file.size);
+        document.getElementById(side + '-file-pages').innerText = 'Loading preview...';
+
+        // Load PDF preview immediately with PDF.js
+        if (window.pdfjsLib) {
+          const pdfDoc = await window.pdfjsLib.getDocument({ data: buffer.slice(0) }).promise;
+          state[side].previewDoc = pdfDoc;
+          document.getElementById(side + '-file-pages').innerText = `${pdfDoc.numPages} page${pdfDoc.numPages > 1 ? 's' : ''}`;
+          await renderPreviewPage(side, 1);
+        }
+
+        updateCompareButtonState();
+        showToast(`${side === 'orig' ? 'Original' : 'Amended'} PDF loaded: ${file.name}`, 'success');
+      } catch (err) {
+        removeUploadedPdf(side);
+        showError(`Failed to load "${file.name}": ${err.message || 'Invalid or corrupted PDF'}`);
+      }
+    }
+
+    async function renderPreviewPage(side, pageNum) {
+      const pdfDoc = state[side].previewDoc;
+      if (!pdfDoc) return;
+      const clamped = Math.max(1, Math.min(pageNum, pdfDoc.numPages));
+      state[side].previewPage = clamped;
+      document.getElementById(side + '-preview-page-label').innerText = `Page ${clamped} / ${pdfDoc.numPages}`;
+
+      const page = await pdfDoc.getPage(clamped);
+      const viewport = page.getViewport({ scale: 0.9 });
+      const canvas = document.getElementById(side + '-preview-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      await page.render({ canvasContext: ctx, viewport }).promise;
+    }
+
+    function changePreviewPage(side, delta) {
+      if (!state[side].previewDoc) return;
+      renderPreviewPage(side, state[side].previewPage + delta);
+    }
+
+    function removeUploadedPdf(side) {
+      state[side] = { file: null, buffer: null, parsed: null, previewDoc: null, previewPage: 1 };
+      const input = document.getElementById(side + '-pdf-input');
+      if (input) input.value = '';
+      document.getElementById(side + '-dropzone').classList.remove('hidden');
+      document.getElementById(side + '-uploaded-box').classList.add('hidden');
+      document.getElementById('comparison-results-section').classList.add('hidden');
+      toggleExportButtons(false);
+      updateCompareButtonState();
+    }
+
+    function resetAllComparison() {
+      removeUploadedPdf('orig');
+      removeUploadedPdf('amend');
+      state.comparison = null;
+      hideError();
+      document.getElementById('extraction-progress-wrap').classList.add('hidden');
+      document.getElementById('engine-status-text').innerHTML = 'Upload both <strong>Original Tender PDF</strong> and <strong>Amended Tender PDF</strong> to extract text &amp; compare clauses.';
+    }
+
+    function updateCompareButtonState() {
+      const ready = Boolean(state.orig.buffer && state.amend.buffer);
+      const btn = document.getElementById('btn-run-comparison');
+      if (btn) btn.disabled = !ready;
+      if (ready) {
+        document.getElementById('engine-status-text').innerHTML = `Ready to extract &amp; compare <strong>${state.orig.file.name}</strong> vs <strong>${state.amend.file.name}</strong>.`;
+      }
+    }
+
+    function toggleExportButtons(enabled) {
+      const bar = document.getElementById('export-actions-bar');
+      if (!bar) return;
+      if (enabled) {
+        bar.classList.remove('opacity-50', 'pointer-events-none');
+      } else {
+        bar.classList.add('opacity-50', 'pointer-events-none');
+      }
+    }
+
+    function setProgress(pct, label) {
+      const wrap = document.getElementById('extraction-progress-wrap');
+      const bar = document.getElementById('extraction-progress-bar');
+      const lbl = document.getElementById('extraction-progress-label');
+      const pctEl = document.getElementById('extraction-progress-pct');
+      if (wrap) wrap.classList.remove('hidden');
+      if (bar) bar.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+      if (lbl) lbl.innerText = label;
+      if (pctEl) pctEl.innerText = `${Math.round(pct)}%`;
+    }
+
+    function showError(msg) {
+      const box = document.getElementById('extraction-error-box');
+      const txt = document.getElementById('extraction-error-msg');
+      if (box && txt) {
+        txt.innerText = msg;
+        box.classList.remove('hidden');
+      }
+      showToast(msg, 'error');
+    }
+
+    function hideError() {
+      const box = document.getElementById('extraction-error-box');
+      if (box) box.classList.add('hidden');
+    }
+
+    async function runRealPdfComparison() {
+      if (!state.orig.buffer || !state.amend.buffer) {
+        showError('Please upload both Original Tender PDF and Amended Tender PDF first.');
+        return;
+      }
+
+      hideError();
+      const btn = document.getElementById('btn-run-comparison');
+      btn.disabled = true;
+
+      try {
+        const origForceOcr = document.getElementById('orig-force-ocr').checked;
+        const amendForceOcr = document.getElementById('amend-force-ocr').checked;
+
+        setProgress(5, `Extracting Original PDF (${state.orig.file.name})...`);
+        const origParsed = await window.PdfComparisonEngine.extractPdfDocumentInBrowser(
+          state.orig.buffer.slice(0),
+          {
+            forceOcr: origForceOcr,
+            onProgress: (p) => setProgress(5 + (p.percent * 0.42), `Original PDF: ${p.message}`)
+          }
+        );
+        state.orig.parsed = origParsed;
+
+        setProgress(50, `Extracting Amended PDF (${state.amend.file.name})...`);
+        const amendParsed = await window.PdfComparisonEngine.extractPdfDocumentInBrowser(
+          state.amend.buffer.slice(0),
+          {
+            forceOcr: amendForceOcr,
+            onProgress: (p) => setProgress(50 + (p.percent * 0.42), `Amended PDF: ${p.message}`)
+          }
+        );
+        state.amend.parsed = amendParsed;
+
+        setProgress(95, 'Comparing paragraphs, tables, and numbered clauses...');
+        const comparison = window.PdfComparisonEngine.compareDocuments(origParsed, amendParsed);
+        state.comparison = comparison;
+
+        setProgress(100, `Comparison complete: ${comparison.summary.changesCount} change(s) detected across ${comparison.summary.totalClausesCompared} blocks.`);
+        renderComparisonResults();
+        toggleExportButtons(true);
+
+        if (typeof addAuditLog === 'function') {
+          addAuditLog(
+            'PDF Comparison Executed',
+            `Compared ${state.orig.file.name} (${origParsed.pageCount}p) vs ${state.amend.file.name} (${amendParsed.pageCount}p): +${comparison.summary.addedCount} added, -${comparison.summary.removedCount} removed, ~${comparison.summary.modifiedCount} modified`
+          );
+        }
+        showToast(
+          comparison.summary.hasDifferences
+            ? `Detected ${comparison.summary.changesCount} changes across ${comparison.summary.totalClausesCompared} clauses.`
+            : 'Comparison finished: No substantive changes detected between both PDFs.',
+          comparison.summary.hasDifferences ? 'success' : 'info'
+        );
+      } catch (err) {
+        showError(err.message || 'An unexpected error occurred during PDF extraction or comparison.');
+        setProgress(0, 'Extraction failed.');
+      } finally {
+        btn.disabled = false;
+        lucide.createIcons();
+      }
+    }
+
+    function renderComparisonResults() {
+      const comp = state.comparison;
+      if (!comp) return;
+      const s = comp.summary;
+
+      document.getElementById('comparison-results-section').classList.remove('hidden');
+      document.getElementById('sum-orig-pages').innerText = s.originalPages;
+      document.getElementById('sum-amend-pages').innerText = s.amendedPages;
+      document.getElementById('sum-total-clauses').innerText = s.totalClausesCompared;
+      document.getElementById('sum-added').innerText = s.addedCount;
+      document.getElementById('sum-removed').innerText = s.removedCount;
+      document.getElementById('sum-modified').innerText = s.modifiedCount;
+      document.getElementById('sum-unchanged').innerText = s.unchangedCount;
+
+      document.getElementById('hdr-orig-name').innerText = state.orig.file ? state.orig.file.name : '';
+      document.getElementById('hdr-amend-name').innerText = state.amend.file ? state.amend.file.name : '';
+
+      const noDiffBanner = document.getElementById('no-differences-banner');
+      if (!s.hasDifferences) {
+        noDiffBanner.classList.remove('hidden');
+        state.activeFilter = 'ALL';
+      } else {
+        noDiffBanner.classList.add('hidden');
+      }
+
+      // Render visual summary distribution bar
+      const total = Math.max(1, s.totalClausesCompared);
+      const barEl = document.getElementById('summary-visual-bar');
+      barEl.innerHTML = `
+        <div class="bg-emerald-500 h-full transition-all" style="width:${(s.addedCount / total) * 100}%" title="Added: ${s.addedCount}"></div>
+        <div class="bg-rose-500 h-full transition-all" style="width:${(s.removedCount / total) * 100}%" title="Removed: ${s.removedCount}"></div>
+        <div class="bg-amber-400 h-full transition-all" style="width:${(s.modifiedCount / total) * 100}%" title="Modified: ${s.modifiedCount}"></div>
+        <div class="bg-slate-300 h-full transition-all" style="width:${(s.unchangedCount / total) * 100}%" title="Unchanged: ${s.unchangedCount}"></div>
+      `;
+
+      setChangeFilter(state.activeFilter);
+    }
+
+    function setChangeFilter(filterKey) {
+      state.activeFilter = filterKey;
+      state.activeChangeNavIdx = -1;
+
+      ['ALL_CHANGES', 'ADDED', 'REMOVED', 'MODIFIED', 'UNCHANGED', 'ALL'].forEach(k => {
+        const btn = document.getElementById('flt-' + k);
+        if (!btn) return;
+        if (k === filterKey) {
+          btn.className = 'px-3 py-1.5 rounded-xl bg-blue-600 text-white shadow-2xs transition-all';
+        } else {
+          btn.className = 'px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all';
+        }
+      });
+
+      renderComparisonRows();
+    }
+
+    function syncSearchInputs(val) {
+      const inp = document.getElementById('clause-search-input');
+      if (inp && inp.value !== val) inp.value = val;
+      renderComparisonRows();
+    }
+
+    function getFilteredItems() {
+      if (!state.comparison) return [];
+      const q = (document.getElementById('clause-search-input')?.value || '').toLowerCase().trim();
+      return state.comparison.items.filter(item => {
+        if (state.activeFilter === 'ALL_CHANGES' && item.changeType === 'UNCHANGED') return false;
+        if (['ADDED', 'REMOVED', 'MODIFIED', 'UNCHANGED'].includes(state.activeFilter) && item.changeType !== state.activeFilter) return false;
+        if (q) {
+          const hay = `${item.clauseNumber || ''} ${item.originalText || ''} ${item.amendedText || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderComparisonRows() {
+      const container = document.getElementById('comparison-rows-container');
+      if (!container) return;
+      const items = getFilteredItems();
+
+      const navCounter = document.getElementById('change-nav-counter');
+      const changeRowsCount = items.filter(i => i.changeType !== 'UNCHANGED').length;
+      if (navCounter) navCounter.innerText = changeRowsCount > 0 ? `0 / ${changeRowsCount}` : '0 / 0';
+
+      if (items.length === 0) {
+        container.innerHTML = `
+          <div class="p-10 text-center text-slate-500 text-xs space-y-2">
+            <i data-lucide="filter-x" class="w-8 h-8 mx-auto text-slate-300"></i>
+            <p class="font-bold text-slate-700">No clauses match the active filter or search term.</p>
+            <button onclick="setChangeFilter('ALL')" class="px-3.5 py-1.5 bg-blue-600 text-white rounded-xl font-bold">Show Full Document</button>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      container.innerHTML = items.map((item) => {
+        let rowBg = 'bg-white';
+        let badgeHtml = '';
+        let leftCellBg = '';
+        let rightCellBg = '';
+
+        if (item.changeType === 'ADDED') {
+          rowBg = 'bg-emerald-50/40';
+          leftCellBg = 'bg-slate-50/60 text-slate-400 italic';
+          rightCellBg = 'bg-emerald-50 border-l-4 border-emerald-500';
+          badgeHtml = '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300">🟢 Newly Added</span>';
+        } else if (item.changeType === 'REMOVED') {
+          rowBg = 'bg-rose-50/40';
+          leftCellBg = 'bg-rose-50 border-l-4 border-rose-500';
+          rightCellBg = 'bg-slate-50/60 text-slate-400 italic';
+          badgeHtml = '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-800 border border-rose-300">🔴 Removed</span>';
+        } else if (item.changeType === 'MODIFIED') {
+          rowBg = 'bg-amber-50/40';
+          leftCellBg = 'bg-amber-50/70 border-l-4 border-amber-400';
+          rightCellBg = 'bg-amber-50 border-l-4 border-amber-500';
+          badgeHtml = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300">🟡 Modified (${Math.round(item.similarity * 100)}%)</span>`;
+        } else {
+          badgeHtml = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200">${item.reordered ? 'Unchanged (Moved)' : 'Unchanged'}</span>`;
+        }
+
+        const isChange = item.changeType !== 'UNCHANGED';
+        const origPageBadge = item.originalPage ? `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-mono text-[10px] font-bold">Orig p.${item.originalPage}</span>` : '';
+        const amendPageBadge = item.amendedPage ? `<span class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-mono text-[10px] font-bold">Amend p.${item.amendedPage}</span>` : '';
+
+        const esc = window.PdfComparisonEngine.escapeHtml;
+        return `
+          <div id="row-${item.id}" data-is-change="${isChange}" class="grid grid-cols-1 md:grid-cols-12 ${rowBg} transition-all text-xs">
+            <div class="md:col-span-2 p-4 border-b md:border-b-0 md:border-r border-slate-200 space-y-2">
+              <div class="font-mono font-extrabold text-slate-900 break-words">${esc(item.clauseNumber)}</div>
+              <div>${badgeHtml}</div>
+              <div class="flex flex-wrap gap-1 pt-1">${origPageBadge}${amendPageBadge}</div>
+            </div>
+
+            <div class="md:col-span-5 p-4 border-b md:border-b-0 md:border-r border-slate-200 ${leftCellBg} leading-relaxed break-words">
+              ${item.originalText ? item.originalHtml : '<span class="text-[11px] text-slate-400">— Absent in Original Tender PDF —</span>'}
+            </div>
+
+            <div class="md:col-span-5 p-4 ${rightCellBg} leading-relaxed break-words">
+              ${item.amendedText ? item.amendedHtml : '<span class="text-[11px] text-slate-400">— Removed from Amended Tender PDF —</span>'}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    function navigateChange(delta) {
+      const changeEls = Array.from(document.querySelectorAll('#comparison-rows-container > div[data-is-change="true"]'));
+      if (changeEls.length === 0) {
+        showToast('No detected changes visible in current filter.', 'info');
+        return;
+      }
+      changeEls.forEach(el => el.classList.remove('change-focus-ring'));
+      state.activeChangeNavIdx = (state.activeChangeNavIdx + delta + changeEls.length) % changeEls.length;
+      const target = changeEls[state.activeChangeNavIdx];
+      target.classList.add('change-focus-ring');
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      document.getElementById('change-nav-counter').innerText = `${state.activeChangeNavIdx + 1} / ${changeEls.length}`;
+    }
+
+    // =========================================================================
+    // SECTION 7: DOWNLOADABLE EXCEL & PDF REPORTS (ACTUAL EXTRACTED DATA)
+    // =========================================================================
+    function downloadComparisonExcel() {
+      if (!state.comparison) {
+        showError('Run a PDF comparison first before exporting.');
+        return;
+      }
+      if (typeof XLSX === 'undefined') {
+        showError('Excel export library (SheetJS) failed to load.');
+        return;
+      }
+
+      const comp = state.comparison;
+      const s = comp.summary;
+
+      const summaryRows = [
+        ['Tender Corrigendum & Amendment Comparison Report'],
+        ['Generated At', new Date().toLocaleString()],
+        [],
+        ['Document Information', 'Filename', 'File Size', 'Total Pages'],
+        ['Original Tender PDF', state.orig.file.name, formatFileSize(state.orig.file.size), s.originalPages],
+        ['Amended Tender PDF', state.amend.file.name, formatFileSize(state.amend.file.size), s.amendedPages],
+        [],
+        ['Summary Metric', 'Count'],
+        ['Total Clauses Compared', s.totalClausesCompared],
+        ['Newly Added Clauses', s.addedCount],
+        ['Removed Clauses', s.removedCount],
+        ['Modified Clauses', s.modifiedCount],
+        ['Unchanged Clauses', s.unchangedCount]
+      ];
+
+      const detailRows = [
+        ['#', 'Clause Number', 'Change Type', 'Original Page', 'Amended Page', 'Similarity (%)', 'Original Text', 'Amended Text']
+      ];
+      comp.items.forEach((it, idx) => {
+        detailRows.push([
+          idx + 1,
+          it.clauseNumber,
+          it.changeType,
+          it.originalPage || '-',
+          it.amendedPage || '-',
+          it.changeType === 'MODIFIED' ? Math.round(it.similarity * 100) + '%' : (it.changeType === 'UNCHANGED' ? '100%' : '0%'),
+          it.originalText || '(Absent in Original)',
+          it.amendedText || '(Removed in Amended)'
+        ]);
+      });
+
+      const wb = XLSX.utils.book_new();
+      const wsSummary = XLSX.utils.aoa_to_sheet(summaryRows);
+      const wsDetails = XLSX.utils.aoa_to_sheet(detailRows);
+      wsDetails['!cols'] = [{ wch: 6 }, { wch: 24 }, { wch: 14 }, { wch: 13 }, { wch: 13 }, { wch: 14 }, { wch: 55 }, { wch: 55 }];
+      wsSummary['!cols'] = [{ wch: 26 }, { wch: 36 }, { wch: 16 }, { wch: 14 }];
+
+      XLSX.utils.book_append_sheet(wb, wsSummary, 'Summary');
+      XLSX.utils.book_append_sheet(wb, wsDetails, 'Clause Comparison');
+
+      const outName = `Tender_PDF_Comparison_${new Date().toISOString().slice(0, 10)}.xlsx`;
+      XLSX.writeFile(wb, outName);
+      showToast(`Downloaded Excel report: ${outName}`, 'success');
+    }
+
+    function downloadComparisonPDF() {
+      if (!state.comparison) {
+        showError('Run a PDF comparison first before exporting.');
+        return;
+      }
+      if (typeof html2pdf === 'undefined') {
+        showError('PDF report generator failed to load.');
+        return;
+      }
+
+      const comp = state.comparison;
+      const s = comp.summary;
+      const esc = window.PdfComparisonEngine.escapeHtml;
+      const reportItems = comp.items.filter(i => i.changeType !== 'UNCHANGED');
+      const rowsToRender = reportItems.length > 0 ? reportItems : comp.items.slice(0, 50);
+
+      const container = document.createElement('div');
+      container.style.width = '1000px';
+      container.style.padding = '24px';
+      container.style.fontFamily = "'Plus Jakarta Sans', Arial, sans-serif";
+      container.style.background = '#ffffff';
+      container.style.color = '#0f172a';
+
+      const rowsHtml = rowsToRender.map((it, idx) => {
+        let bg = '#ffffff';
+        let badgeBg = '#f1f5f9';
+        let badgeText = '#334155';
+        if (it.changeType === 'ADDED') { bg = '#ecfdf5'; badgeBg = '#bbf7d0'; badgeText = '#14532d'; }
+        else if (it.changeType === 'REMOVED') { bg = '#fff1f2'; badgeBg = '#fecdd3'; badgeText = '#881337'; }
+        else if (it.changeType === 'MODIFIED') { bg = '#fffbeb'; badgeBg = '#fde68a'; badgeText = '#78350f'; }
+
+        return `
+          <tr style="background:${bg}; border-bottom:1px solid #e2e8f0; page-break-inside:avoid;">
+            <td style="padding:8px; font-size:10px; font-weight:700; vertical-align:top;">${idx + 1}. ${esc(it.clauseNumber)}</td>
+            <td style="padding:8px; font-size:10px; vertical-align:top;">
+              <span style="background:${badgeBg}; color:${badgeText}; padding:2px 6px; border-radius:4px; font-weight:800;">${esc(it.changeType)}</span><br/>
+              <span style="color:#475569; font-size:9px;">Orig p.${it.originalPage || '-'} / Amend p.${it.amendedPage || '-'}</span>
+            </td>
+            <td style="padding:8px; font-size:10px; vertical-align:top; word-break:break-word;">${it.originalText ? esc(it.originalText) : '— Absent in Original —'}</td>
+            <td style="padding:8px; font-size:10px; vertical-align:top; word-break:break-word;">${it.amendedText ? esc(it.amendedText) : '— Removed in Amended —'}</td>
+          </tr>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        <div style="border-bottom:2px solid #1e3a8a; padding-bottom:12px; margin-bottom:16px;">
+          <h1 style="font-size:18px; font-weight:800; color:#0f172a; margin:0;">Tender Corrigendum &amp; Amendment Comparison Report</h1>
+          <p style="font-size:11px; color:#64748b; margin:4px 0 0 0;">Generated on ${new Date().toLocaleString()}</p>
+        </div>
+
+        <table style="width:100%; border-collapse:collapse; margin-bottom:16px; font-size:11px;">
+          <thead>
+            <tr style="background:#f8fafc; border:1px solid #cbd5e1; text-align:left;">
+              <th style="padding:8px;">Document</th>
+              <th style="padding:8px;">Filename</th>
+              <th style="padding:8px;">Size</th>
+              <th style="padding:8px;">Pages</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="border:1px solid #cbd5e1;">
+              <td style="padding:8px; font-weight:700;">Original Tender PDF</td>
+              <td style="padding:8px;">${state.orig.file.name}</td>
+              <td style="padding:8px;">${formatFileSize(state.orig.file.size)}</td>
+              <td style="padding:8px;">${s.originalPages}</td>
+            </tr>
+            <tr style="border:1px solid #cbd5e1;">
+              <td style="padding:8px; font-weight:700;">Amended Tender PDF</td>
+              <td style="padding:8px;">${state.amend.file.name}</td>
+              <td style="padding:8px;">${formatFileSize(state.amend.file.size)}</td>
+              <td style="padding:8px;">${s.amendedPages}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div style="display:flex; gap:10px; margin-bottom:18px; font-size:11px;">
+          <div style="flex:1; padding:10px; border:1px solid #cbd5e1; border-radius:8px;"><strong>Clauses Compared:</strong> ${s.totalClausesCompared}</div>
+          <div style="flex:1; padding:10px; background:#ecfdf5; border:1px solid #86efac; border-radius:8px;"><strong>Added (Green):</strong> ${s.addedCount}</div>
+          <div style="flex:1; padding:10px; background:#fff1f2; border:1px solid #fda4af; border-radius:8px;"><strong>Removed (Red):</strong> ${s.removedCount}</div>
+          <div style="flex:1; padding:10px; background:#fffbeb; border:1px solid #fcd34d; border-radius:8px;"><strong>Modified (Yellow):</strong> ${s.modifiedCount}</div>
+          <div style="flex:1; padding:10px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px;"><strong>Unchanged:</strong> ${s.unchangedCount}</div>
+        </div>
+
+        <h2 style="font-size:13px; font-weight:800; margin-bottom:8px;">Clause-by-Clause Comparison (${reportItems.length > 0 ? reportItems.length + ' Detected Changes' : 'No Differences Detected'})</h2>
+        <table style="width:100%; border-collapse:collapse; border:1px solid #cbd5e1;">
+          <thead>
+            <tr style="background:#0f172a; color:#ffffff; font-size:10px; text-align:left;">
+              <th style="padding:8px; width:18%;">Clause No.</th>
+              <th style="padding:8px; width:14%;">Type &amp; Pages</th>
+              <th style="padding:8px; width:34%;">Original Text</th>
+              <th style="padding:8px; width:34%;">Amended Text</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      `;
+
+      const outName = `Tender_PDF_Comparison_Report_${new Date().toISOString().slice(0, 10)}.pdf`;
+      showToast('Generating color-coded PDF report...', 'info');
+      html2pdf().set({
+        margin: 8,
+        filename: outName,
+        image: { type: 'jpeg', quality: 0.96 },
+        html2canvas: { scale: 1.5, useCORS: true },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
+      }).from(container).save().then(() => {
+        showToast(`Downloaded PDF report: ${outName}`, 'success');
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      initSharedNav('pdf-comparison');
+    });
+  </script>
+</body>
+</html>
